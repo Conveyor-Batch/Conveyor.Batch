@@ -48,12 +48,10 @@ jobs:
 
       - name: Pack
         run: |
-          dotnet pack src/Conveyor.Batch/Conveyor.Batch.csproj --no-build --configuration Release --output ./nupkgs /p:Version=${{ steps.version.outputs.version }}
-          dotnet pack src/Conveyor.Batch.EntityFrameworkCore/Conveyor.Batch.EntityFrameworkCore.csproj --no-build --configuration Release --output ./nupkgs /p:Version=${{ steps.version.outputs.version }}
-          dotnet pack src/Conveyor.Batch.IO/Conveyor.Batch.IO.csproj --no-build --configuration Release --output ./nupkgs /p:Version=${{ steps.version.outputs.version }}
-          dotnet pack src/Conveyor.Batch.Http/Conveyor.Batch.Http.csproj --no-build --configuration Release --output ./nupkgs /p:Version=${{ steps.version.outputs.version }}
-          dotnet pack src/Conveyor.Batch.Hosting/Conveyor.Batch.Hosting.csproj --no-build --configuration Release --output ./nupkgs /p:Version=${{ steps.version.outputs.version }}
-          dotnet pack src/Conveyor.Batch.Testing/Conveyor.Batch.Testing.csproj --no-build --configuration Release --output ./nupkgs /p:Version=${{ steps.version.outputs.version }}
+          # Every project under src/ ships, so a new package can't be left out of a release.
+          for project in src/*/*.csproj; do
+            dotnet pack "$project" --no-build --configuration Release --output ./nupkgs /p:Version=${{ steps.version.outputs.version }}
+          done
 
       - name: Push to NuGet
         run: dotnet nuget push ./nupkgs/*.nupkg --api-key ${{ secrets.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

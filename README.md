@@ -35,10 +35,14 @@ No existing .NET library provides all of these together:
 |---|---|---|
 | `Conveyor.Batch` | Core abstractions + chunk engine | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.svg)](https://www.nuget.org/packages/Conveyor.Batch) |
 | `Conveyor.Batch.EntityFrameworkCore` | Persistent EF Core job repository | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.EntityFrameworkCore.svg)](https://www.nuget.org/packages/Conveyor.Batch.EntityFrameworkCore) |
+| `Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql` | PostgreSQL migrations for the job repository | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql.svg)](https://www.nuget.org/packages/Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql) |
+| `Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer` | SQL Server migrations for the job repository | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer.svg)](https://www.nuget.org/packages/Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer) |
+| `Conveyor.Batch.Dapper` | Dapper-backed item reader | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.Dapper.svg)](https://www.nuget.org/packages/Conveyor.Batch.Dapper) |
 | `Conveyor.Batch.IO` | Flat-file, JSON, and XML readers/writers | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.IO.svg)](https://www.nuget.org/packages/Conveyor.Batch.IO) |
 | `Conveyor.Batch.Http` | Paginated HTTP item reader | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.Http.svg)](https://www.nuget.org/packages/Conveyor.Batch.Http) |
 | `Conveyor.Batch.Hosting` | `IHostedService` / Worker Service integration | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.Hosting.svg)](https://www.nuget.org/packages/Conveyor.Batch.Hosting) |
 | `Conveyor.Batch.Testing` | Test builders and helpers | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.Testing.svg)](https://www.nuget.org/packages/Conveyor.Batch.Testing) |
+| `Conveyor.Batch.Tools` | `dotnet-batch` CLI for inspecting and managing job history | [![NuGet](https://img.shields.io/nuget/vpre/Conveyor.Batch.Tools.svg)](https://www.nuget.org/packages/Conveyor.Batch.Tools) |
 
 ---
 

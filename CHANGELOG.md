@@ -9,6 +9,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **NuGet publishing** — `Conveyor.Batch.Dapper`, `Conveyor.Batch.Tools`,
+  `Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql`, and
+  `Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer` were never packed by the publish
+  workflow and so were missing from NuGet. The workflow now packs every project under `src/`.
+
 ---
 
 ## [0.1.0-beta.5] — 2026-07
