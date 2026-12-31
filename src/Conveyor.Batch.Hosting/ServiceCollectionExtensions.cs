@@ -74,6 +74,6 @@ public static class ServiceCollectionExtensions
 
         var options = new ConveyorBatchOptions();
         configure(options);
-        services.AddSingleton(new HeartbeatOptions { Interval = options.HeartbeatInterval });
+        services.AddSingleton(new HeartbeatOptions { Interval = options.HeartbeatInterval, StaleAfter = options.HeartbeatStaleAfter });
     }
 }

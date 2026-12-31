@@ -79,7 +79,7 @@ public sealed class InMemoryJobRepository : IJobRepository
     {
         var last = _executions.Values
             .Where(e => e.JobInstance.JobName == jobName && e.JobInstance.Parameters.Equals(parameters))
-            .OrderByDescending(e => e.StartTime)
+            .OrderByDescending(e => e.Id)
             .FirstOrDefault();
         return Task.FromResult(last);
     }
@@ -113,8 +113,8 @@ public sealed class InMemoryJobRepository : IJobRepository
         var running = _executions.Values
             .Where(e => e.JobInstance.JobName == jobName
                      && e.JobInstance.Parameters.Equals(parameters)
-                     && e.Status == BatchStatus.Started)
-            .OrderByDescending(e => e.StartTime)
+                     && e.Status is BatchStatus.Started or BatchStatus.Restarted)
+            .OrderByDescending(e => e.Id)
             .FirstOrDefault();
         return Task.FromResult(running);
     }

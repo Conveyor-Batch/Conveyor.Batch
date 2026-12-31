@@ -59,6 +59,8 @@ var secondExecution = await job.ExecuteAsync(JobParameters.Empty, CancellationTo
 
 When the job is re-launched with the same `JobParameters`, Conveyor.Batch detects the prior failed execution, loads the saved checkpoint, and the reader skips the already-processed records automatically.
 
+This works the same way for jobs started through `IJobLauncher` or `AddBatchJob`. If the process was killed rather than the job failing, the old execution is still marked as running; see [Recovering from a crashed process](/guide/heartbeat#recovering-from-a-crashed-process).
+
 ::: tip When to use
 Use whenever a job's reader can fail or the process can be killed mid-run and you cannot tolerate re-processing already-committed items — long file imports, large database migrations, or any job that touches external systems.
 :::

@@ -57,8 +57,13 @@ internal sealed class FlowJob : IJob
     /// </exception>
     public async Task<JobExecution> ExecuteAsync(JobParameters parameters, CancellationToken cancellationToken)
     {
-        var instance = await _repository.CreateJobInstanceAsync(Name, parameters, cancellationToken).ConfigureAwait(false);
-        var execution = await _repository.CreateJobExecutionAsync(instance, parameters, cancellationToken).ConfigureAwait(false);
+        var launched = await LaunchedExecution.TryClaimAsync(Name, parameters, _repository, cancellationToken).ConfigureAwait(false);
+        var execution = launched?.Execution;
+        if (execution is null)
+        {
+            var instance = await _repository.CreateJobInstanceAsync(Name, parameters, cancellationToken).ConfigureAwait(false);
+            execution = await _repository.CreateJobExecutionAsync(instance, parameters, cancellationToken).ConfigureAwait(false);
+        }
 
         execution.Status = BatchStatus.Started;
         await _repository.UpdateJobExecutionAsync(execution, cancellationToken).ConfigureAwait(false);

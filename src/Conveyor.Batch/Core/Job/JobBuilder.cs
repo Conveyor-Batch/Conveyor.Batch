@@ -61,10 +61,17 @@ internal sealed class SequentialJob : IJob
     /// <inheritdoc />
     public async Task<JobExecution> ExecuteAsync(JobParameters parameters, CancellationToken cancellationToken)
     {
-        var previousExecution = await _repository.GetLastJobExecutionAsync(Name, parameters, cancellationToken).ConfigureAwait(false);
+        var launched = await LaunchedExecution.TryClaimAsync(Name, parameters, _repository, cancellationToken).ConfigureAwait(false);
+        var previousExecution = launched is not null
+            ? launched.Previous
+            : await _repository.GetLastJobExecutionAsync(Name, parameters, cancellationToken).ConfigureAwait(false);
 
-        var instance = await _repository.CreateJobInstanceAsync(Name, parameters, cancellationToken).ConfigureAwait(false);
-        var execution = await _repository.CreateJobExecutionAsync(instance, parameters, cancellationToken).ConfigureAwait(false);
+        var execution = launched?.Execution;
+        if (execution is null)
+        {
+            var instance = await _repository.CreateJobInstanceAsync(Name, parameters, cancellationToken).ConfigureAwait(false);
+            execution = await _repository.CreateJobExecutionAsync(instance, parameters, cancellationToken).ConfigureAwait(false);
+        }
 
         bool isRestart = previousExecution is not null &&
             (previousExecution.Status == BatchStatus.Failed || previousExecution.Status == BatchStatus.Stopped);

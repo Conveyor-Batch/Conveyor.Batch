@@ -9,6 +9,21 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Crashed-run takeover** — `HeartbeatOptions.StaleAfter` (`ConveyorBatchOptions.HeartbeatStaleAfter`)
+  lets a new launch mark a run whose heartbeat has gone silent as `Failed` and resume from its last
+  checkpoint. Off by default, because a paused process can look the same as a dead one.
+
+### Fixed
+- **Restart through the launcher** — jobs started with `IJobLauncher` or `AddBatchJob` never resumed
+  after a failure: they started from the first item again, which could write items twice. They now
+  resume from the last checkpoint, as jobs run directly already did.
+- **One execution record per launch** — the launcher and the job each created a record. They now share
+  one, so the heartbeat is on the same record as the job's steps.
+- **Concurrent launch guard** — `GetRunningJobExecutionAsync` now also finds executions in the
+  `Restarted` state. Custom `IJobRepository` implementations should do the same.
+- **`EfCoreJobRepository`** — execution lookups no longer return stale rows cached by the `DbContext`.
+
 ---
 
 ## [0.1.0-beta.5] — 2026-07

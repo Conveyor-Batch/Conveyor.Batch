@@ -176,6 +176,7 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
             var parametersJson = SerializeParameters(parameters);
 
             var executionEntity = await _dbContext.JobExecutions
+                .AsNoTracking() // another process may have changed the row since this context last read it
                 .Include(e => e.JobInstance)
                 .Where(e => e.JobInstance.JobName == jobName
                          && e.JobInstance.ParametersJson == parametersJson)
@@ -231,10 +232,11 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
             var parametersJson = SerializeParameters(parameters);
 
             var executionEntity = await _dbContext.JobExecutions
+                .AsNoTracking() // another process may have changed the row since this context last read it
                 .Include(e => e.JobInstance)
                 .Where(e => e.JobInstance.JobName == jobName
                          && e.JobInstance.ParametersJson == parametersJson
-                         && e.Status == nameof(BatchStatus.Started))
+                         && (e.Status == nameof(BatchStatus.Started) || e.Status == nameof(BatchStatus.Restarted)))
                 .OrderByDescending(e => e.Id)
                 .FirstOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -258,6 +260,7 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
         try
         {
             var entity = await _dbContext.StepExecutions
+                .AsNoTracking()
                 .Include(e => e.JobExecution).ThenInclude(je => je.JobInstance)
                 .Where(e => e.JobExecutionId == jobExecutionId && e.StepName == stepName)
                 .OrderByDescending(e => e.Id)

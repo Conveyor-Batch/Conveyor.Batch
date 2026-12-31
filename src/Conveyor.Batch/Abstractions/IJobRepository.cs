@@ -46,7 +46,7 @@ public interface IJobRepository
 
     /// <summary>
     /// Returns the most recent execution that is currently in progress (status
-    /// <see cref="BatchStatus.Started"/>) for the given job name and parameters,
+    /// <see cref="BatchStatus.Started"/> or <see cref="BatchStatus.Restarted"/>) for the given job name and parameters,
     /// or <see langword="null"/> if none is currently running.
     /// </summary>
     /// <param name="jobName">The name of the job.</param>
