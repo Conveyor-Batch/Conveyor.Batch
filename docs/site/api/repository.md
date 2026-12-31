@@ -92,6 +92,28 @@ public sealed class EfCoreItemWriter<TContext, TEntity> : IItemWriter<TEntity>
 | `contextFactory` | Factory used to create a `TContext` for writing each chunk. |
 | `clearChangeTrackerAfterChunk` | When `true` (default), clears the change tracker after each chunk is saved to keep memory bounded on long-running steps. |
 
+## Bulk writers
+
+For insert-only steps on PostgreSQL or SQL Server, a bulk writer is a faster replacement for `EfCoreItemWriter`. It takes the same `IDbContextFactory` and reads table and column mappings from your EF Core model.
+
+| Type | Package | Uses |
+|---|---|---|
+| `NpgsqlBulkItemWriter<TContext, TEntity>` | `Conveyor.Batch.EntityFrameworkCore.Npgsql` | binary `COPY` |
+| `SqlServerBulkItemWriter<TContext, TEntity>` | `Conveyor.Batch.EntityFrameworkCore.SqlServer` | `SqlBulkCopy` |
+
+```csharp
+.Writer(new NpgsqlBulkItemWriter<AppDbContext, ProcessedOrder>(contextFactory))
+```
+
+Each chunk is written completely or not at all. Differences from `EfCoreItemWriter`:
+
+- `SaveChanges` overrides and interceptors do not run.
+- Database-generated values are not copied back to the items.
+- EF Core does not generate client-side values, such as `Guid` keys. Set them in your processor.
+- A generated column must be set on every item in a chunk or on none; a mix throws.
+- Database errors surface as `PostgresException` or `SqlException`, not `DbUpdateException`.
+- Entities with inheritance, owned or complex types, required shadow properties, or populated navigations throw `NotSupportedException`. Use `EfCoreItemWriter` for those.
+
 ## EfCoreDeadLetterWriter
 
 An `IDeadLetterWriter` that persists dead-lettered items to the database. See [Dead-Lettering](/guide/dead-lettering).

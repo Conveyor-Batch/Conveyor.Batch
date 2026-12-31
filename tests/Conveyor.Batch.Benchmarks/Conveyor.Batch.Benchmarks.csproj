@@ -12,10 +12,14 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Conveyor.Batch\Conveyor.Batch.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore\Conveyor.Batch.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore.Npgsql\Conveyor.Batch.EntityFrameworkCore.Npgsql.csproj" />
+    <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore.SqlServer\Conveyor.Batch.EntityFrameworkCore.SqlServer.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.14.0" />
+    <PackageReference Include="Testcontainers.PostgreSql" Version="4.*" />
+    <PackageReference Include="Testcontainers.MsSql" Version="4.*" />
     <!-- Pinned to the repo's existing EF Core 9.0.6 line (not the 8.* originally requested) to
          avoid an NU1605 version-downgrade conflict with the 9.0.6 packages already referenced
          transitively via Conveyor.Batch.EntityFrameworkCore — same reasoning already applied in
