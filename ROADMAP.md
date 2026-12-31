@@ -76,7 +76,7 @@ Comment with questions, concerns, or priorities.
 
 - [x] API freeze + semantic versioning policy published (`0.1.0-beta.5`)
 - [ ] BenchmarkDotNet performance suite (full regression baseline)
-- [ ] Bulk write optimization (TVP for SQL Server, COPY for PostgreSQL)
+- [x] Bulk write optimization (SqlBulkCopy for SQL Server, COPY for PostgreSQL)
 - [ ] Chaos testing suite
 - [ ] Security hardening (parameter sanitization, log masking)
 - [ ] Full production deployment guide

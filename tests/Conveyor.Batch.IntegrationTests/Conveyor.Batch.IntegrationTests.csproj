@@ -10,6 +10,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Conveyor.Batch\Conveyor.Batch.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore\Conveyor.Batch.EntityFrameworkCore.csproj" />
+    <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore.Npgsql\Conveyor.Batch.EntityFrameworkCore.Npgsql.csproj" />
+    <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore.SqlServer\Conveyor.Batch.EntityFrameworkCore.SqlServer.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql\Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer\Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.Hosting\Conveyor.Batch.Hosting.csproj" />

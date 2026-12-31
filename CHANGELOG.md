@@ -9,6 +9,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`Conveyor.Batch.EntityFrameworkCore.Npgsql`** — `NpgsqlBulkItemWriter<TContext, TEntity>`
+  writes each chunk with a binary `COPY`.
+- **`Conveyor.Batch.EntityFrameworkCore.SqlServer`** — `SqlServerBulkItemWriter<TContext, TEntity>`
+  writes each chunk with `SqlBulkCopy`.
+- In our benchmark at 5,000 items per chunk, these were about 7x (PostgreSQL) and 2.7x (SQL Server)
+  faster than `EfCoreItemWriter`. See `docs/benchmarks/bulk-writers.md`.
+
 ### Fixed
 - **NuGet publishing** — `Conveyor.Batch.Dapper`, `Conveyor.Batch.Tools`,
   `Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql`, and
