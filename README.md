@@ -112,8 +112,7 @@ var job = new JobBuilder("import-orders", repository)
     .AddStep(step)
     .Build();
 
-var launcher = new SimpleJobLauncher(repository);
-var execution = await launcher.RunAsync(job, JobParameters.Empty);
+var execution = await job.ExecuteAsync(JobParameters.Empty, CancellationToken.None);
 
 Console.WriteLine($"Status: {execution.Status}"); // Completed
 ```
@@ -312,12 +311,16 @@ When a stop signal arrives, the engine finishes processing the items already rea
 Monitor long-running jobs by checking `LastHeartbeatAt`. Alert if it goes stale.
 
 ```csharp
-var launcher = new SimpleJobLauncher(
-    repository,
-    heartbeat: new HeartbeatOptions { Interval = TimeSpan.FromSeconds(30) });
+builder.Services.AddConveyorBatch(options =>
+{
+    options.HeartbeatInterval = TimeSpan.FromSeconds(30);
+    options.HeartbeatStaleAfter = TimeSpan.FromMinutes(10); // optional: take over from crashed runs
+});
 ```
 
 The launcher updates `JobExecution.LastHeartbeatAt` in the repository every 30 seconds. Heartbeat failures are swallowed and logged — they never abort the job.
+
+If a process dies mid-job, its run stays marked as running and blocks relaunching with the same parameters. Set `HeartbeatStaleAfter` to let a new launch take over and resume from the last checkpoint. See the [heartbeat guide](docs/site/guide/heartbeat.md) for the risks.
 
 ### Dead-Lettering
 
