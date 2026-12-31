@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.1.0-beta.6] — 2026-12-31
+
 ### Added
 - **`Conveyor.Batch.EntityFrameworkCore.Npgsql`** — `NpgsqlBulkItemWriter<TContext, TEntity>`
   writes each chunk with a binary `COPY`.
@@ -18,7 +22,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   faster than `EfCoreItemWriter`. See `docs/benchmarks/bulk-writers.md`.
 - **Crashed-run takeover** — `HeartbeatOptions.StaleAfter` (`ConveyorBatchOptions.HeartbeatStaleAfter`)
   lets a new launch mark a run whose heartbeat has gone silent as `Failed` and resume from its last
-  checkpoint. Off by default, because a paused process can look the same as a dead one.
+  checkpoint. Off by default, because a paused process can look the same as a dead one. Runs that
+  crashed on an earlier version are not taken over; set their status to `Failed` in the database.
 
 ### Fixed
 - **Restart through the launcher** — jobs started with `IJobLauncher` or `AddBatchJob` never resumed
@@ -179,7 +184,8 @@ Initial pre-release. Establishes the full public API surface and package structu
 - **`GettingStarted` sample** — verified on CI.
 - OSS hygiene: MIT license, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md.
 
-[Unreleased]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.5...HEAD
+[Unreleased]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.6...HEAD
+[0.1.0-beta.6]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.5...v0.1.0-beta.6
 [0.1.0-beta.5]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.4...v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/0.1.0-beta.3...v0.1.0-beta.4
 [0.1.0-beta.3]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.2...0.1.0-beta.3
