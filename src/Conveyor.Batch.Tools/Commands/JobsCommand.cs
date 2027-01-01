@@ -9,12 +9,19 @@ internal static class JobsCommand
 {
     internal static Command Create(Option<string> connectionOption, Option<string> providerOption)
     {
+        var showValuesOption = new Option<bool>("--show-values")
+        {
+            Description = "Show parameter values, which may be sensitive. Hidden by default."
+        };
+
         var command = new Command("jobs", "Lists all job instances.");
+        command.Options.Add(showValuesOption);
 
         command.SetSafeAction(async (parseResult, cancellationToken) =>
         {
             var connectionString = parseResult.GetValue(connectionOption)!;
             var provider = parseResult.GetValue(providerOption)!;
+            var showValues = parseResult.GetValue(showValuesOption);
 
             await using var handle = await DbContextFactory.TryCreateAsync(connectionString, provider, cancellationToken);
             if (handle is null)
@@ -48,7 +55,7 @@ internal static class JobsCommand
                     row.JobName.EscapeMarkup(),
                     (row.Last?.Status ?? "-").EscapeMarkup(),
                     Formatting.FormatTimestamp(row.Last?.StartTime),
-                    Formatting.FormatParameters(row.ParametersJson).EscapeMarkup());
+                    Formatting.FormatParameters(row.ParametersJson, showValues).EscapeMarkup());
             }
 
             AnsiConsole.Write(table);

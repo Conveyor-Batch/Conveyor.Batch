@@ -23,12 +23,14 @@ Namespace `Conveyor.Batch.EntityFrameworkCore`.
 public sealed class EfCoreJobRepository : IJobRepository, IDisposable
 {
     public EfCoreJobRepository(ConveyorBatchDbContext dbContext);
+    public EfCoreJobRepository(ConveyorBatchDbContext dbContext, EfCoreJobRepositoryOptions options);
 }
 ```
 
 | Parameter | Description |
 |---|---|
 | `dbContext` | The `ConveyorBatchDbContext` used to persist job/step execution state. |
+| `options` | Optional. `FormatFailureMessage` chooses the error text saved for a failed job or step; by default it is the exception's message. Picked up automatically when registered as a singleton. See [Production Deployment](/guide/deployment#keep-sensitive-data-out-of-error-messages). |
 
 Persists every `JobInstance`, `JobExecution`, and `StepExecution` (including a reader's restart checkpoint, stored in the step's execution context) to the database backing `dbContext` — see [ADR-002](/adr/002) for why EF Core was chosen. Supports PostgreSQL, SQL Server, and SQLite via the corresponding EF Core provider package.
 

@@ -9,15 +9,18 @@ internal static class Formatting
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Renders a serialized parameters JSON object as "key=value, key2=value2".</summary>
-    internal static string FormatParameters(string parametersJson)
+    /// <summary>
+    /// Renders a serialized parameters JSON object as "key=***, key2=***", or with the real values
+    /// when <paramref name="showValues"/> is set.
+    /// </summary>
+    internal static string FormatParameters(string parametersJson, bool showValues)
     {
         var values = JsonSerializer.Deserialize<Dictionary<string, string>>(parametersJson, JsonOptions);
 
         if (values is null || values.Count == 0)
             return "(none)";
 
-        return string.Join(", ", values.Select(kv => $"{kv.Key}={kv.Value}"));
+        return string.Join(", ", values.Select(kv => $"{kv.Key}={(showValues ? kv.Value : "***")}"));
     }
 
     /// <summary>Renders a nullable timestamp, or "-" if absent.</summary>

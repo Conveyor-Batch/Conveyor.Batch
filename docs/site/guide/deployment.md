@@ -93,6 +93,10 @@ Running it again is safe. Use a database account that can create tables for this
 
 SQLite needs no extra package: its migrations are in `Conveyor.Batch.EntityFrameworkCore`, so leave out `MigrationsAssembly`.
 
+::: warning Using SQLite from several threads
+Add `Pooling=False` to the connection string if jobs, partitions or concurrent steps in one process share a SQLite file. Before version 10.0.13, `Microsoft.Data.Sqlite` can [give the same pooled connection to two threads](https://github.com/dotnet/efcore/issues/39008), and Conveyor.Batch uses version 9 by default.
+:::
+
 ## Stop cleanly
 
 On a deployment or node shutdown, the process receives SIGTERM and is killed a little later. Use the time between the two to finish the current chunk:
@@ -172,7 +176,7 @@ dotnet-batch executions order-import --provider postgres --connection "$BATCH_DB
 dotnet-batch steps 42 --provider postgres --connection "$BATCH_DB"
 ```
 
-`dotnet-batch jobs` also prints parameter values, and `dotnet-batch rerun <id>` makes the next launch start a failed run from the beginning instead of resuming it.
+`dotnet-batch jobs` lists every job and hides parameter values unless you add `--show-values`. `dotnet-batch rerun <id>` makes the next launch start a failed run from the beginning instead of resuming it.
 
 ## Clean up old runs
 
@@ -192,6 +196,23 @@ The first statement also removes the matching job and step executions. Delete by
 
 Error messages and dead-lettered items are stored as plain text and can contain personal data, so include these tables in your retention rules.
 
+## Keep sensitive data out of error messages
+
+An exception's message is saved with the failed run, and it may quote the data that caused it. Register `EfCoreJobRepositoryOptions` to choose what is saved instead:
+
+```csharp
+builder.Services.AddSingleton(new EfCoreJobRepositoryOptions
+{
+    FormatFailureMessage = exception => exception.GetType().Name
+});
+```
+
+This covers the saved job and step executions only. The original message still reaches:
+
+- **Logs**, which receive the whole exception. Filter it in your logging setup.
+- **Traces**, as the span's status description when your own `IJob` throws. Jobs made with `JobBuilder` record the failure without throwing.
+- **Dead letters**, which also contain the item. Encrypt or trim entries in your own `IDeadLetterWriter`.
+
 ## Checklist
 
 - `EfCoreJobRepository`, not the in-memory one
@@ -200,6 +221,6 @@ Error messages and dead-lettered items are stored as plain text and can contain 
 - Platform shutdown time is longer than `DrainTimeout`
 - `EfCoreJobLockProvider`, heartbeat and `HeartbeatStaleAfter` configured
 - Writers are safe to repeat
-- No secrets in job parameters
+- No secrets in job parameters, and no sensitive data in saved error messages
 - Alerts for failed, missing and silent runs
 - Old runs cleaned up

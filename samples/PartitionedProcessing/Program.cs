@@ -34,8 +34,10 @@ var dbPath = Path.Combine(AppContext.BaseDirectory, "partitioned_processing.db")
 if (File.Exists(dbPath))
     File.Delete(dbPath);
 
+// Partitions open connections at the same time, and before 10.0.13 Microsoft.Data.Sqlite's pool can give
+// one connection to two threads (dotnet/efcore#39008).
 var contextOptions = new DbContextOptionsBuilder<AppDbContext>()
-    .UseSqlite($"Data Source={dbPath}")
+    .UseSqlite($"Data Source={dbPath};Pooling=False")
     .Options;
 var contextFactory = new PooledDbContextFactory<AppDbContext>(contextOptions);
 
