@@ -13,7 +13,7 @@ Only the most recent release series receives security fixes.
 
 **Do not open a public GitHub issue for security vulnerabilities.**
 
-Please use [GitHub Security Advisories](https://github.com/conveyor-dotnet/conveyor.batch/security/advisories/new) to report vulnerabilities privately. This keeps details confidential until a fix is available.
+Please use [GitHub Security Advisories](https://github.com/Conveyor-Batch/Conveyor.Batch/security/advisories/new) to report vulnerabilities privately. This keeps details confidential until a fix is available.
 
 If you are unable to use GitHub Security Advisories, email **aqelyazid@gmail.com** with the subject line `[SECURITY] Conveyor.Batch — <brief description>`.
 
@@ -41,14 +41,7 @@ A good vulnerability report helps us respond faster. Please include:
 
 ## Scope
 
-The following packages are in scope:
-
-- `Conveyor.Batch`
-- `Conveyor.Batch.EntityFrameworkCore`
-- `Conveyor.Batch.IO`
-- `Conveyor.Batch.Http`
-- `Conveyor.Batch.Hosting`
-- `Conveyor.Batch.Testing`
+Every package published from this repository is in scope: `Conveyor.Batch` and all `Conveyor.Batch.*` packages.
 
 Third-party dependencies (Polly, EF Core, etc.) should be reported upstream to their respective projects.
 

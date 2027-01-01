@@ -9,6 +9,16 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`EfCoreJobRepositoryOptions.FormatFailureMessage`** — chooses the error text saved for failed jobs
+  and steps, so sensitive details can be left out. Without it, the exception's message is saved as before.
+
+### Changed
+- **`dotnet batch jobs`** — parameter values are now hidden. Add `--show-values` to print them.
+
+### Fixed
+- **`SECURITY.md`** — the link for reporting a vulnerability privately now works.
+
 ---
 
 ## [0.1.0-beta.7] — 2027-01-01

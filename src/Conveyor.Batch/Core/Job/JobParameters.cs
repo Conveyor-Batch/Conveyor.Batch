@@ -3,6 +3,7 @@ namespace Conveyor.Batch.Core.Job;
 /// <summary>
 /// Immutable set of parameters identifying a unique job execution.
 /// </summary>
+/// <remarks>Persistent repositories store the values as plain text, so never pass secrets in them.</remarks>
 /// <param name="Values">The key-value pairs that parameterize the job.</param>
 public readonly record struct JobParameters(IReadOnlyDictionary<string, string> Values)
 {

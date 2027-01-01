@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer\Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.Hosting\Conveyor.Batch.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.Testing\Conveyor.Batch.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Conveyor.Batch.Tools\Conveyor.Batch.Tools.csproj" />
     <ProjectReference Include="..\Conveyor.Batch.CrashWorker\Conveyor.Batch.CrashWorker.csproj" />
   </ItemGroup>
 

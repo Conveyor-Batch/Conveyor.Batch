@@ -78,7 +78,7 @@ Comment with questions, concerns, or priorities.
 - [ ] BenchmarkDotNet performance suite (full regression baseline)
 - [x] Bulk write optimization (SqlBulkCopy for SQL Server, COPY for PostgreSQL)
 - [x] Crash testing suite (every persistence point, plus real process kills on PostgreSQL + SQL Server)
-- [ ] Security hardening (parameter sanitization, log masking)
+- [x] Security hardening (parameter values hidden in the CLI, configurable saved error messages, private vulnerability reporting)
 - [x] Full production deployment guide
 - [ ] CHANGELOG.md + automated GitHub Release notes on tag push
 - [ ] v1.0 NuGet stable release

@@ -23,6 +23,7 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
 {
     private readonly ConveyorBatchDbContext _dbContext;
     private readonly SemaphoreSlim _semaphore;
+    private readonly Func<Exception, string?>? _formatFailureMessage;
 
     /// <summary>
     /// Initializes a new instance of <see cref="EfCoreJobRepository"/>.
@@ -32,6 +33,19 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _semaphore = dbContext.Gate;
+    }
+
+    /// <summary>
+    /// Initializes a new instance of <see cref="EfCoreJobRepository"/> with options. Dependency injection
+    /// uses this constructor when an <see cref="EfCoreJobRepositoryOptions"/> is registered.
+    /// </summary>
+    /// <param name="dbContext">The EF Core database context to use for persistence.</param>
+    /// <param name="options">The repository options.</param>
+    public EfCoreJobRepository(ConveyorBatchDbContext dbContext, EfCoreJobRepositoryOptions options)
+        : this(dbContext)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _formatFailureMessage = options.FormatFailureMessage;
     }
 
     /// <summary>
@@ -104,7 +118,7 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
 
             entity.Status = execution.Status.ToString();
             entity.EndTime = execution.EndTime;
-            entity.FailureMessage = execution.FailureException?.Message;
+            entity.FailureMessage = FormatFailureMessage(execution.FailureException);
             entity.LastHeartbeatAt = execution.LastHeartbeatAt;
 
             await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -158,7 +172,7 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
             entity.WriteCount = stepExecution.WriteCount;
             entity.SkipCount = stepExecution.SkipCount;
             entity.RollbackCount = stepExecution.RollbackCount;
-            entity.FailureMessage = stepExecution.FailureException?.Message;
+            entity.FailureMessage = FormatFailureMessage(stepExecution.FailureException);
             entity.ExecutionContextJson = SerializeExecutionContext(stepExecution.ExecutionContext);
 
             await _dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -321,6 +335,22 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
     // -------------------------------------------------------------------------
     // Mapping helpers
     // -------------------------------------------------------------------------
+
+    private string? FormatFailureMessage(Exception? exception)
+    {
+        if (exception is null || _formatFailureMessage is null)
+            return exception?.Message;
+
+        try
+        {
+            return _formatFailureMessage(exception);
+        }
+        catch (Exception)
+        {
+            // The failure must still be recorded, but never with the text the callback was meant to clean.
+            return exception.GetType().FullName;
+        }
+    }
 
     private static JobInstance ToJobInstance(JobInstanceEntity entity, JobParameters parameters) =>
         new()

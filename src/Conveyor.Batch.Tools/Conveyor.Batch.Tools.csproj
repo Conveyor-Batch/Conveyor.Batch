@@ -22,6 +22,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Conveyor.Batch.IntegrationTests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="System.CommandLine" Version="2.0.9" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <!-- Pinned to the repo's existing EF Core 9.0.x line (not the 8.* originally requested) to
