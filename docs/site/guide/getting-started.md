@@ -5,7 +5,7 @@ Every Conveyor.Batch pipeline is built from three pieces — a reader, a process
 ## Install
 
 ```bash
-dotnet add package Conveyor.Batch
+dotnet add package Conveyor.Batch --prerelease
 ```
 
 ## Write the pipeline

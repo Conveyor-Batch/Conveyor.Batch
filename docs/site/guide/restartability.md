@@ -69,6 +69,10 @@ No item is skipped after a failure or crash, but some work can be repeated:
 - **Steps that already completed.** Every step runs again when a job resumes. A step whose reader checkpoints finds nothing left to read; a tasklet, or a step with any other reader, repeats its work.
 - **Steps that don't save checkpoints.** Steps that process items in parallel and partitioned steps start from the beginning.
 
+::: warning File writers
+`JsonItemWriter`, and `FlatFileItemWriter` with its default settings, start their file again when a job resumes, which erases what the earlier run wrote. Use `append: true` with `FlatFileItemWriter`, and avoid `JsonItemWriter` in jobs that resume.
+:::
+
 Jobs built with `FluentJobBuilder` don't resume; they always run from their first step.
 
 ::: tip When to use

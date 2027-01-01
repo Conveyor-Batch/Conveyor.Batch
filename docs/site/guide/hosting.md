@@ -38,6 +38,14 @@ sealed class OrderImportJob(IJobRepository repository, AppDbContext db) : IJob
 - `AddBatchJob<TJob>()` registers `TJob` as `IJob` and adds `BatchJobHostedService`, which runs the job when the host starts and cancels/drains it when the host stops.
 - `BatchJobHostedService.ShutdownTimeout` (default 30 seconds) bounds how long the hosted service waits for the job to drain on shutdown — configure it with the `AddBatchJob<TJob>(Action<BatchJobHostedService> configure)` overload.
 
+::: warning Current limits of AddBatchJob
+- The host keeps running after the job ends, and a failed job doesn't change the exit code. Read the outcome from the job repository or the metrics, not from the "completed successfully" log line, which is also written for failed jobs.
+- Only one job runs per host. If you register several, only the last one runs.
+- In the `Development` environment the host refuses to start with a "Cannot consume scoped service" error, because it checks service lifetimes there.
+
+For scheduled jobs, such as a Kubernetes CronJob, launch the job yourself as shown in [Production Deployment](/guide/deployment).
+:::
+
 ::: tip When to use
-Use for containerized or Worker Service deployments where the batch job should run as part of the app's hosted lifecycle rather than being launched imperatively — the host handles startup and graceful shutdown for you (see also [Graceful Shutdown](/guide/graceful-shutdown)).
+Use for Worker Service deployments where the batch job should run as part of the app's hosted lifecycle rather than being launched imperatively — the host handles startup and graceful shutdown for you (see also [Graceful Shutdown](/guide/graceful-shutdown)).
 :::
