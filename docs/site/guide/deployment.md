@@ -93,6 +93,10 @@ Running it again is safe. Use a database account that can create tables for this
 
 SQLite needs no extra package: its migrations are in `Conveyor.Batch.EntityFrameworkCore`, so leave out `MigrationsAssembly`.
 
+::: warning Using SQLite from several threads
+Add `Pooling=False` to the connection string if jobs, partitions or concurrent steps in one process share a SQLite file. Before version 10.0.13, `Microsoft.Data.Sqlite` can [give the same pooled connection to two threads](https://github.com/dotnet/efcore/issues/39008), and Conveyor.Batch uses version 9 by default.
+:::
+
 ## Stop cleanly
 
 On a deployment or node shutdown, the process receives SIGTERM and is killed a little later. Use the time between the two to finish the current chunk:
