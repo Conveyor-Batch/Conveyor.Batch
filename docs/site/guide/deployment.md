@@ -76,7 +76,7 @@ return execution.Status == BatchStatus.Completed ? 0 : 1;
 
 The job name and parameters together identify a run:
 
-- After a failure, relaunching with the **same** parameters resumes from the last checkpoint. Different parameters start from the beginning.
+- After a failure, relaunching with the **same** parameters skips the completed steps and resumes from the last checkpoint. Different parameters start from the beginning.
 - After a success, relaunching with the same parameters runs the job again from the beginning.
 - Parameters are stored as plain text. **Never put passwords or tokens in them**; read secrets from configuration instead.
 - On SQL Server, `EfCoreJobLockProvider` limits the parameters to 450 characters in total, stored as JSON.
@@ -150,7 +150,7 @@ Retries during that time fail with "already running" or "could not acquire lock"
 
 ## Make writes safe to repeat
 
-A crash can cause one chunk to be written twice, and steps that already finished run again on resume. Use a unique key, an upsert, or a delete-then-insert for the run's date. [What can run twice](/guide/restartability#what-can-run-twice) lists every case.
+A crash can cause one chunk to be written twice, and an interrupted step without checkpoints starts over. Use a unique key, an upsert, or a delete-then-insert for the run's date. [What can run twice](/guide/restartability#what-can-run-twice) lists every case.
 
 ## Monitor
 

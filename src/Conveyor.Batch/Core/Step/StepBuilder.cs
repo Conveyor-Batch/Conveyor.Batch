@@ -227,7 +227,7 @@ public sealed class StepBuilder<TInput, TOutput>
     }
 }
 
-internal sealed class ChunkOrientedStep<TInput, TOutput> : IStep
+internal sealed class ChunkOrientedStep<TInput, TOutput> : ISkippableStep
 {
     private readonly IItemReader<TInput> _reader;
     private readonly IItemProcessor<TInput, TOutput> _processor;
@@ -240,6 +240,9 @@ internal sealed class ChunkOrientedStep<TInput, TOutput> : IStep
     private readonly GracefulShutdownOptions? _gracefulShutdown;
 
     public string Name { get; }
+
+    /// <inheritdoc />
+    public bool WriterHasPosition => CompositeItemWriter<TOutput>.HasPosition(_writer);
 
     internal ChunkOrientedStep(
         string name,
@@ -319,9 +322,26 @@ internal sealed class ChunkOrientedStep<TInput, TOutput> : IStep
 
         return stepExecution;
     }
+
+    /// <inheritdoc />
+    public async ValueTask<bool> TrySkipAsync(StepExecution completed, CancellationToken cancellationToken)
+    {
+        if (!WriterHasPosition)
+            return true;
+
+        // Without a reader that saves checkpoints, the writer's position was not saved either.
+        if (_reader is not IItemStream)
+            return false;
+
+        // The process may have died before the file was finished, and a later step may share the writer.
+        var writer = (IItemStream)_writer;
+        await writer.OpenAsync(completed.ExecutionContext.Copy(), cancellationToken).ConfigureAwait(false);
+        await writer.CloseAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
 }
 
-internal sealed class ConcurrentChunkOrientedStep<TInput, TOutput> : IStep
+internal sealed class ConcurrentChunkOrientedStep<TInput, TOutput> : ISkippableStep
 {
     private readonly IItemReader<TInput> _reader;
     private readonly IItemProcessor<TInput, TOutput> _processor;
@@ -335,6 +355,9 @@ internal sealed class ConcurrentChunkOrientedStep<TInput, TOutput> : IStep
     private readonly GracefulShutdownOptions? _gracefulShutdown;
 
     public string Name { get; }
+
+    /// <inheritdoc />
+    public bool WriterHasPosition => CompositeItemWriter<TOutput>.HasPosition(_writer);
 
     internal ConcurrentChunkOrientedStep(
         string name,

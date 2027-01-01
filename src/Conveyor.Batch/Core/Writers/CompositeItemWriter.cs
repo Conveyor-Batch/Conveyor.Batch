@@ -36,6 +36,10 @@ public sealed class CompositeItemWriter<T> : IItemWriter<T>, IItemStream
         _streams = list.OfType<IItemStream>().ToList();
     }
 
+    /// <summary>Whether <paramref name="writer"/>, or any writer it fans out to, saves its position.</summary>
+    internal static bool HasPosition(IItemWriter<T> writer) =>
+        writer is CompositeItemWriter<T> composite ? composite._writers.Any(HasPosition) : writer is IItemStream;
+
     /// <inheritdoc />
     public async ValueTask WriteAsync(IReadOnlyList<T> items, StepExecutionContext context, CancellationToken cancellationToken)
     {

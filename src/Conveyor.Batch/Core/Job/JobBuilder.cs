@@ -10,6 +10,7 @@ public sealed class JobBuilder
 {
     private readonly string _name;
     private readonly List<IStep> _steps = [];
+    private readonly HashSet<IStep> _rerunOnResume = [];
     private readonly IJobRepository _repository;
 
     /// <summary>
@@ -26,14 +27,28 @@ public sealed class JobBuilder
     }
 
     /// <summary>
-    /// Appends a step to the job's execution sequence.
+    /// Appends a step to the job's execution sequence. A resumed job skips it if it already completed.
     /// </summary>
     /// <param name="step">The step to add.</param>
     /// <returns>This builder for chaining.</returns>
-    public JobBuilder AddStep(IStep step)
+    public JobBuilder AddStep(IStep step) => AddStep(step, rerunOnResume: false);
+
+    /// <summary>
+    /// Appends a step to the job's execution sequence.
+    /// </summary>
+    /// <param name="step">The step to add.</param>
+    /// <param name="rerunOnResume">
+    /// Whether a resumed job runs the step again even if it already completed. Use it when later steps
+    /// need something the step leaves in memory or on a temporary disk. A step whose reader saves
+    /// checkpoints still continues from its last one.
+    /// </param>
+    /// <returns>This builder for chaining.</returns>
+    public JobBuilder AddStep(IStep step, bool rerunOnResume)
     {
         ArgumentNullException.ThrowIfNull(step);
         _steps.Add(step);
+        if (rerunOnResume)
+            _rerunOnResume.Add(step);
         return this;
     }
 
@@ -41,20 +56,33 @@ public sealed class JobBuilder
     /// Builds and returns the configured <see cref="IJob"/>.
     /// </summary>
     /// <returns>A new <see cref="IJob"/> that executes all configured steps in order.</returns>
-    public IJob Build() => new SequentialJob(_name, [.. _steps], _repository);
+    public IJob Build() => new SequentialJob(_name, [.. _steps], [.. _rerunOnResume], _repository);
 }
 
 internal sealed class SequentialJob : IJob
 {
     private readonly IReadOnlyList<IStep> _steps;
+    private readonly HashSet<IStep> _skippable;
     private readonly IJobRepository _repository;
 
     public string Name { get; }
 
-    internal SequentialJob(string name, IReadOnlyList<IStep> steps, IJobRepository repository)
+    internal SequentialJob(string name, IReadOnlyList<IStep> steps, HashSet<IStep> rerunOnResume, IJobRepository repository)
     {
         Name = name;
         _steps = steps;
+
+        // Executions are looked up by name, so with a shared name one step's Completed could hide that
+        // another never finished. Ignores case because some databases do.
+        var uniqueNames = steps
+            .SelectMany(s => s is ISkippableStep skippable ? skippable.SavedNames : [s.Name])
+            .GroupBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() == 1)
+            .Select(g => g.Key)
+            .ToHashSet();
+        _skippable = steps
+            .Where(s => s is ISkippableStep && uniqueNames.Contains(s.Name) && !rerunOnResume.Contains(s))
+            .ToHashSet();
         _repository = repository;
     }
 
@@ -93,6 +121,9 @@ internal sealed class SequentialJob : IJob
             foreach (var step in _steps)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (isRestart && await TrySkipAsync(step, execution, cancellationToken).ConfigureAwait(false))
+                    continue;
+
                 var stepExecution = await step.ExecuteAsync(execution, cancellationToken).ConfigureAwait(false);
 
                 if (stepExecution.Status == BatchStatus.Failed)
@@ -130,5 +161,26 @@ internal sealed class SequentialJob : IJob
         }
 
         return execution;
+    }
+
+    /// <summary>Skips <paramref name="step"/> if an earlier run being resumed already completed it.</summary>
+    private async Task<bool> TrySkipAsync(IStep step, JobExecution execution, CancellationToken cancellationToken)
+    {
+        if (!_skippable.Contains(step))
+            return false;
+
+        var last = await _repository.GetStepExecutionToResumeAsync(execution, step.Name, cancellationToken).ConfigureAwait(false);
+        if (last?.Status != BatchStatus.Completed
+            || !await ((ISkippableStep)step).TrySkipAsync(last, cancellationToken).ConfigureAwait(false))
+            return false;
+
+        // Recorded in this run too, so the next resume still finds it if older runs are deleted, or if
+        // the repository only looks at the previous run.
+        var skipped = await _repository.CreateStepExecutionAsync(execution, step.Name, cancellationToken).ConfigureAwait(false);
+        skipped.ExecutionContext = last.ExecutionContext.Copy();
+        skipped.Status = BatchStatus.Completed;
+        skipped.EndTime = DateTimeOffset.UtcNow;
+        await _repository.UpdateStepExecutionAsync(skipped, cancellationToken).ConfigureAwait(false);
+        return true;
     }
 }

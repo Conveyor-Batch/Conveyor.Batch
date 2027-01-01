@@ -165,7 +165,7 @@ public interface IJobRepository
 | `GetLastJobExecutionAsync(jobName, parameters)` | Returns the most recent `JobExecution` for a job instance, or `null` if none exists — used to detect restarts. |
 | `GetJobExecutionsAsync(instance)` | Returns every `JobExecution` recorded for a `JobInstance`. |
 | `GetLastStepExecutionAsync(jobExecutionId, stepName)` | Returns the most recent `StepExecution` for `stepName` within a given job execution, or `null`. |
-| `GetStepExecutionToResumeAsync(jobExecution, stepName, cancellationToken)` | Returns the `StepExecution` whose checkpoint a resumed step continues from, or `null`. The default implementation only looks at the previous run; override it so a checkpoint survives several crashes in a row. |
+| `GetStepExecutionToResumeAsync(jobExecution, stepName, cancellationToken)` | Returns the `StepExecution` whose checkpoint a resumed step continues from, or `null`. If its status is `Completed`, the step is skipped. The default implementation only looks at the previous run; override it so a checkpoint survives several crashes in a row. |
 | `GetRunningJobExecutionAsync(jobName, parameters, cancellationToken)` | Returns a currently-running `JobExecution` for the same job instance, if one exists — used to prevent concurrent runs of the same job. |
 
 ## IJobLauncher

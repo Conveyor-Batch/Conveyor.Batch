@@ -50,7 +50,7 @@ public sealed class TaskletStepBuilder
     }
 }
 
-internal sealed class TaskletStep : IStep
+internal sealed class TaskletStep : ISkippableStep
 {
     private readonly TaskletEngine _engine;
     private readonly IJobRepository _repository;

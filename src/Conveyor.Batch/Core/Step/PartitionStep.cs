@@ -9,7 +9,7 @@ namespace Conveyor.Batch.Core.Step;
 /// executes a worker step once per partition via an <see cref="IPartitionHandler"/>, and
 /// aggregates the resulting statuses into a single manager <see cref="StepExecution"/>.
 /// </summary>
-internal sealed class PartitionStep : IStep
+internal sealed class PartitionStep : ISkippableStep
 {
     private readonly IStep _workerStep;
     private readonly IPartitioner _partitioner;
@@ -19,6 +19,13 @@ internal sealed class PartitionStep : IStep
 
     /// <inheritdoc />
     public string Name { get; }
+
+    /// <inheritdoc />
+    public IEnumerable<string> SavedNames =>
+        [Name, .. _workerStep is ISkippableStep worker ? worker.SavedNames : [_workerStep.Name]];
+
+    /// <inheritdoc />
+    public bool WriterHasPosition => _workerStep is ISkippableStep { WriterHasPosition: true };
 
     internal PartitionStep(
         string name,
