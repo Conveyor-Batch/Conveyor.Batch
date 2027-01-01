@@ -274,10 +274,10 @@ internal sealed class ChunkOrientedStep<TInput, TOutput> : IStep
         var stepExecution = await _repository.CreateStepExecutionAsync(jobExecution, Name, cancellationToken).ConfigureAwait(false);
         activity?.SetTag(ConveyorBatchTelemetry.StepExecutionIdTag, stepExecution.Id);
 
-        if (jobExecution.RestartedFromExecutionId is long previousJobExecutionId)
+        if (jobExecution.RestartedFromExecutionId is not null)
         {
             var previousStepExecution = await _repository
-                .GetLastStepExecutionAsync(previousJobExecutionId, Name, cancellationToken)
+                .GetStepExecutionToResumeAsync(jobExecution, Name, cancellationToken)
                 .ConfigureAwait(false);
 
             if (previousStepExecution is not null)
@@ -371,10 +371,10 @@ internal sealed class ConcurrentChunkOrientedStep<TInput, TOutput> : IStep
         var stepExecution = await _repository.CreateStepExecutionAsync(jobExecution, Name, cancellationToken).ConfigureAwait(false);
         activity?.SetTag(ConveyorBatchTelemetry.StepExecutionIdTag, stepExecution.Id);
 
-        if (jobExecution.RestartedFromExecutionId is long previousJobExecutionId)
+        if (jobExecution.RestartedFromExecutionId is not null)
         {
             var previousStepExecution = await _repository
-                .GetLastStepExecutionAsync(previousJobExecutionId, Name, cancellationToken)
+                .GetStepExecutionToResumeAsync(jobExecution, Name, cancellationToken)
                 .ConfigureAwait(false);
 
             if (previousStepExecution is not null)

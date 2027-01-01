@@ -13,6 +13,9 @@
       <_Parameter1>Conveyor.Batch.EntityFrameworkCore.Npgsql</_Parameter1>
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Conveyor.Batch.IntegrationTests</_Parameter1>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>Conveyor.Batch.EntityFrameworkCore.SqlServer</_Parameter1>
     </AssemblyAttribute>
   </ItemGroup>

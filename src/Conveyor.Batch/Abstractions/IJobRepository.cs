@@ -45,6 +45,25 @@ public interface IJobRepository
     Task<StepExecution?> GetLastStepExecutionAsync(long jobExecutionId, string stepName, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the step execution whose checkpoint <paramref name="jobExecution"/> should resume from,
+    /// or <see langword="null"/> if the step should start from the beginning.
+    /// </summary>
+    /// <remarks>
+    /// The run being restarted may itself have died before reaching this step, so implementations
+    /// should return the step's latest execution that got past <see cref="BatchStatus.Starting"/>
+    /// among all earlier runs with the same job name and parameters, going back no further than the
+    /// last <see cref="BatchStatus.Completed"/> or <see cref="BatchStatus.Abandoned"/> run. The default
+    /// implementation only looks at the run being restarted.
+    /// </remarks>
+    /// <param name="jobExecution">The run that is starting.</param>
+    /// <param name="stepName">The name of the step.</param>
+    /// <param name="cancellationToken">Token to cancel the lookup.</param>
+    Task<StepExecution?> GetStepExecutionToResumeAsync(JobExecution jobExecution, string stepName, CancellationToken cancellationToken = default) =>
+        jobExecution.RestartedFromExecutionId is { } previousId
+            ? GetLastStepExecutionAsync(previousId, stepName, cancellationToken)
+            : Task.FromResult<StepExecution?>(null);
+
+    /// <summary>
     /// Returns the most recent execution that is currently in progress (status
     /// <see cref="BatchStatus.Started"/> or <see cref="BatchStatus.Restarted"/>) for the given job name and parameters,
     /// or <see langword="null"/> if none is currently running.

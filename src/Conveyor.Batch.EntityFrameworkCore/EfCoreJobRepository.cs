@@ -13,7 +13,7 @@ namespace Conveyor.Batch.EntityFrameworkCore;
 /// </summary>
 /// <remarks>
 /// All members serialize their access to the underlying <see cref="ConveyorBatchDbContext"/>
-/// via an internal semaphore, since a single <see cref="DbContext"/> instance is not safe for
+/// via a semaphore held by the context, since a single <see cref="DbContext"/> instance is not safe for
 /// concurrent use. This matters because callers can legitimately invoke this repository from more
 /// than one logical path at once against the same instance — e.g. a job's own step execution
 /// running concurrently with <c>SimpleJobLauncher</c>'s background heartbeat loop, or a
@@ -22,7 +22,7 @@ namespace Conveyor.Batch.EntityFrameworkCore;
 public sealed class EfCoreJobRepository : IJobRepository, IDisposable
 {
     private readonly ConveyorBatchDbContext _dbContext;
-    private readonly SemaphoreSlim _semaphore = new(1, 1);
+    private readonly SemaphoreSlim _semaphore;
 
     /// <summary>
     /// Initializes a new instance of <see cref="EfCoreJobRepository"/>.
@@ -31,14 +31,16 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
     public EfCoreJobRepository(ConveyorBatchDbContext dbContext)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
+        _semaphore = dbContext.Gate;
     }
 
     /// <summary>
-    /// Releases the semaphore used to serialize access to the underlying <see cref="DbContext"/>.
-    /// Does not dispose the <see cref="ConveyorBatchDbContext"/> itself — its lifetime is owned by
-    /// whoever constructed it (typically the DI container, via its own registration).
+    /// Does nothing: the <see cref="ConveyorBatchDbContext"/> is owned by whoever constructed it
+    /// (typically the DI container, via its own registration).
     /// </summary>
-    public void Dispose() => _semaphore.Dispose();
+    public void Dispose()
+    {
+    }
 
     /// <inheritdoc />
     public async Task<JobInstance> CreateJobInstanceAsync(string jobName, JobParameters parameters, CancellationToken cancellationToken = default)
@@ -281,6 +283,41 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
         }
     }
 
+    /// <inheritdoc />
+    public async Task<StepExecution?> GetStepExecutionToResumeAsync(JobExecution jobExecution, string stepName, CancellationToken cancellationToken = default)
+    {
+        await _semaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var jobName = jobExecution.JobInstance.JobName;
+            var parametersJson = SerializeParameters(jobExecution.Parameters);
+            var earlierRuns = _dbContext.JobExecutions
+                .Where(e => e.JobInstance.JobName == jobName
+                         && e.JobInstance.ParametersJson == parametersJson
+                         && e.Id < jobExecution.Id);
+
+            var lastFinishedId = await earlierRuns
+                .Where(e => e.Status == nameof(BatchStatus.Completed) || e.Status == nameof(BatchStatus.Abandoned))
+                .MaxAsync(e => (long?)e.Id, cancellationToken)
+                .ConfigureAwait(false) ?? 0;
+
+            var entity = await earlierRuns
+                .Where(e => e.Id > lastFinishedId)
+                .SelectMany(e => e.StepExecutions)
+                .Where(s => s.StepName == stepName && s.Status != nameof(BatchStatus.Starting))
+                .OrderByDescending(s => s.Id)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            return entity is null ? null : ToStepExecution(entity, jobExecution);
+        }
+        finally
+        {
+            _semaphore.Release();
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Mapping helpers
     // -------------------------------------------------------------------------
@@ -343,7 +380,7 @@ public sealed class EfCoreJobRepository : IJobRepository, IDisposable
     /// first, two parameter sets that are logically equal but were constructed with keys in a
     /// different order would serialize to different strings and silently fail to match.
     /// </summary>
-    private static string SerializeParameters(JobParameters parameters)
+    internal static string SerializeParameters(JobParameters parameters)
     {
         var values = parameters.Values ?? JobParameters.Empty.Values;
         var ordered = values.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => kv.Value);

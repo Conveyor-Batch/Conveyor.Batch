@@ -36,7 +36,7 @@ A process that is only paused, or cut off from the database, also goes silent. I
 :::
 
 - Executions launched without a heartbeat are never taken over, because their silence proves nothing.
-- With `EfCoreJobLockProvider`, a crashed process also leaves its lock behind. Relaunching fails until that lock expires, 30 minutes after the crashed run started.
+- With `EfCoreJobLockProvider`, a crashed process also leaves its lock behind. The lock is renewed while the job runs, so it expires within five minutes of the crash. Until then, relaunching fails.
 
 ::: tip When to use
 Monitor `JobExecution.LastHeartbeatAt` from an external process or alerting system for any job expected to run longer than a few minutes, so a hung job can be detected even though it hasn't technically failed.

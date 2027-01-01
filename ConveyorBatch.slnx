@@ -21,6 +21,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Conveyor.Batch.Benchmarks/Conveyor.Batch.Benchmarks.csproj" />
+    <Project Path="tests/Conveyor.Batch.CrashWorker/Conveyor.Batch.CrashWorker.csproj" />
     <Project Path="tests/Conveyor.Batch.IntegrationTests/Conveyor.Batch.IntegrationTests.csproj" />
     <Project Path="tests/Conveyor.Batch.UnitTests/Conveyor.Batch.UnitTests.csproj" />
   </Folder>

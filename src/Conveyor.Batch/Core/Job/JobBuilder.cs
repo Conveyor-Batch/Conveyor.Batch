@@ -73,8 +73,8 @@ internal sealed class SequentialJob : IJob
             execution = await _repository.CreateJobExecutionAsync(instance, parameters, cancellationToken).ConfigureAwait(false);
         }
 
-        bool isRestart = previousExecution is not null &&
-            (previousExecution.Status == BatchStatus.Failed || previousExecution.Status == BatchStatus.Stopped);
+        // Starting: that launch died before its first step, possibly while recovering an earlier run.
+        bool isRestart = previousExecution?.Status is BatchStatus.Failed or BatchStatus.Stopped or BatchStatus.Starting;
 
         if (isRestart)
         {
@@ -103,6 +103,13 @@ internal sealed class SequentialJob : IJob
                     // CancellationToken.None: persists the job's terminal Failed status, which
                     // must survive even if cancellationToken itself is what caused the failure.
                     await _repository.UpdateJobExecutionAsync(execution, CancellationToken.None).ConfigureAwait(false);
+                    return execution;
+                }
+
+                // Completed here would hide the unread items: the next launch would not resume.
+                if (stepExecution.Status == BatchStatus.Stopped)
+                {
+                    execution.Status = BatchStatus.Stopped;
                     return execution;
                 }
             }

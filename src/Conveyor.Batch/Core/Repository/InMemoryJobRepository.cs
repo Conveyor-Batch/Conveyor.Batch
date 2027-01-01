@@ -105,6 +105,27 @@ public sealed class InMemoryJobRepository : IJobRepository
     }
 
     /// <inheritdoc />
+    public Task<StepExecution?> GetStepExecutionToResumeAsync(JobExecution jobExecution, string stepName, CancellationToken cancellationToken = default)
+    {
+        var earlierRuns = _executions.Values
+            .Where(e => e.JobInstance.JobName == jobExecution.JobInstance.JobName
+                     && e.JobInstance.Parameters.Equals(jobExecution.Parameters)
+                     && e.Id < jobExecution.Id)
+            .OrderByDescending(e => e.Id)
+            .TakeWhile(e => e.Status is not (BatchStatus.Completed or BatchStatus.Abandoned))
+            .Select(e => e.Id)
+            .ToHashSet();
+
+        var step = _stepExecutions.Values
+            .Where(s => earlierRuns.Contains(s.JobExecution.Id)
+                     && s.StepName == stepName
+                     && s.Status != BatchStatus.Starting)
+            .OrderByDescending(s => s.Id)
+            .FirstOrDefault();
+        return Task.FromResult(step);
+    }
+
+    /// <inheritdoc />
     public Task<JobExecution?> GetRunningJobExecutionAsync(
         string jobName,
         JobParameters parameters,

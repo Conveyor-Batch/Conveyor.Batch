@@ -9,6 +9,26 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Crash tests** — a job is now stopped at every point where it changes stored state, and real
+  processes are killed on PostgreSQL and SQL Server, to check that relaunching loses nothing.
+- **`IJobRepository.GetStepExecutionToResumeAsync`** — finds the checkpoint a step resumes from. It has
+  a default implementation; custom repositories should override it to survive several crashes in a row.
+
+### Changed
+- **`EfCoreJobLockProvider`** — locks are renewed while a job runs and expire five minutes after its
+  process dies. They used to last a fixed 30 minutes, which blocked relaunching after a crash and
+  ended too early for longer jobs.
+
+### Fixed
+- **Graceful shutdown could lose items** — when a stop signal ended a job's last step early, the job was
+  recorded as `Completed`, so the next launch didn't resume and the remaining items could be missed.
+  The job is now recorded as `Stopped`.
+- **Crashing again while recovering** — if a resumed run failed before reaching the interrupted step,
+  that step's checkpoint was forgotten and its items were written again.
+- **`EfCoreJobLockProvider`** — now works on SQLite, treats the same parameters in a different order as
+  the same job, and no longer throws when two launches compete for an expired lock.
+
 ---
 
 ## [0.1.0-beta.6] — 2026-12-31

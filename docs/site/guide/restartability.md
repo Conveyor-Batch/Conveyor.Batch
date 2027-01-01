@@ -1,6 +1,6 @@
 # Restartability
 
-Jobs that fail mid-run resume from the last committed chunk instead of starting over — no duplicate processing, no gaps. A reader opts into this by implementing `IItemStream` alongside `IItemReader<T>`: it saves its position into the execution context after every committed chunk, and restores it when the step restarts.
+Jobs that fail mid-run resume from the last saved checkpoint instead of starting over. A reader opts into this by implementing `IItemStream` alongside `IItemReader<T>`: it saves its position into the execution context after every committed chunk, and restores it when the step restarts.
 
 ## Implementing a restartable reader
 
@@ -61,6 +61,16 @@ When the job is re-launched with the same `JobParameters`, Conveyor.Batch detect
 
 This works the same way for jobs started through `IJobLauncher` or `AddBatchJob`. If the process was killed rather than the job failing, the old execution is still marked as running; see [Recovering from a crashed process](/guide/heartbeat#recovering-from-a-crashed-process).
 
+## What can run twice
+
+No item is skipped after a failure or crash, but some work can be repeated:
+
+- **One chunk, if the process dies at the wrong moment.** A chunk is written first and its checkpoint is saved right after. If the process is killed between the two, that chunk is written again on resume. If that matters, make the writer safe to repeat, for example with a unique key or an upsert.
+- **Steps that already completed.** Every step runs again when a job resumes. A step whose reader checkpoints finds nothing left to read; a tasklet, or a step with any other reader, repeats its work.
+- **Steps that don't save checkpoints.** Steps that process items in parallel and partitioned steps start from the beginning.
+
+Jobs built with `FluentJobBuilder` don't resume; they always run from their first step.
+
 ::: tip When to use
-Use whenever a job's reader can fail or the process can be killed mid-run and you cannot tolerate re-processing already-committed items — long file imports, large database migrations, or any job that touches external systems.
+Use whenever a job's reader can fail or the process can be killed mid-run and starting over would be too slow or would repeat too much work — long file imports, large database migrations, or any job that touches external systems.
 :::
