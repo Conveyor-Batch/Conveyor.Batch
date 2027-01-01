@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.1.0-beta.7] — 2027-01-01
+
 ### Added
 - **Crash tests** — a job is now stopped at every point where it changes stored state, and real
   processes are killed on PostgreSQL and SQL Server, to check that relaunching loses nothing.
@@ -219,7 +223,8 @@ Initial pre-release. Establishes the full public API surface and package structu
 - **`GettingStarted` sample** — verified on CI.
 - OSS hygiene: MIT license, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md.
 
-[Unreleased]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.6...HEAD
+[Unreleased]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.7...HEAD
+[0.1.0-beta.7]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.6...v0.1.0-beta.7
 [0.1.0-beta.6]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.5...v0.1.0-beta.6
 [0.1.0-beta.5]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.4...v0.1.0-beta.5
 [0.1.0-beta.4]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/0.1.0-beta.3...v0.1.0-beta.4

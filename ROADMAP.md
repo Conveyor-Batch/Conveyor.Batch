@@ -114,6 +114,7 @@ If you need something not listed, open a thread in
 
 | Date | Change |
 |---|---|
+| January 2027 | Phase 3: `0.1.0-beta.7` ships file output that survives a resume, crash-tested recovery, and hosted job fixes |
 | December 2026 | Phase 3: `0.1.0-beta.6` ships bulk writers, restart fixes, and crashed-run takeover |
 | July 2026 | Phase 3: API frozen — `0.1.0-beta.5` ships listener defaults, `IJobRepository` CancellationToken, `StepExecution` encapsulation |
 | July 2026 | Phase 2 marked complete — `0.1.0-beta.4` ships Conveyor.Batch.Dapper, VitePress docs site, dotnet-batch CLI |
@@ -125,4 +126,4 @@ If you need something not listed, open a thread in
 | July 2026 | Phase 0 marked complete |
 | June 2026 | Initial roadmap published |
 
-*Last updated: January 2027 — Phase 3 in progress (`0.1.0-beta.6`), public API frozen*
+*Last updated: January 2027 — Phase 3 in progress (`0.1.0-beta.7`), public API frozen*

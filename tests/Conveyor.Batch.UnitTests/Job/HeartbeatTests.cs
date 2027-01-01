@@ -30,6 +30,24 @@ public sealed class HeartbeatTests
         }
     }
 
+    /// <summary>Runs until its stored heartbeat moves, so the test doesn't depend on machine speed.</summary>
+    private sealed class WaitForHeartbeatJob(IJobRepository repository) : IJob
+    {
+        public string Name => "wait-for-heartbeat-job";
+
+        public async Task<JobExecution> ExecuteAsync(JobParameters parameters, CancellationToken cancellationToken)
+        {
+            var first = await ReadHeartbeatAsync().ConfigureAwait(false);
+            while (await ReadHeartbeatAsync().ConfigureAwait(false) == first)
+                await Task.Delay(10, cancellationToken).ConfigureAwait(false);
+
+            return new JobExecution { JobInstance = new JobInstance { JobName = Name }, Status = BatchStatus.Completed };
+
+            async Task<DateTimeOffset?> ReadHeartbeatAsync() =>
+                (await repository.GetRunningJobExecutionAsync(Name, parameters, cancellationToken).ConfigureAwait(false))!.LastHeartbeatAt;
+        }
+    }
+
     /// <summary>
     /// Wraps an inner <see cref="IJobRepository"/> and counts <see cref="UpdateJobExecutionAsync"/>
     /// calls, optionally throwing on specific (1-based) call numbers to simulate a transient
@@ -89,11 +107,12 @@ public sealed class HeartbeatTests
         var repository = new InMemoryJobRepository();
         var launcher = new SimpleJobLauncher(repository, heartbeat: new HeartbeatOptions { Interval = TimeSpan.FromMilliseconds(100) });
 
-        var execution = await launcher.RunAsync(new DelayJob(500), JobParameters.Empty, CancellationToken.None);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+        var execution = await launcher.RunAsync(new WaitForHeartbeatJob(repository), JobParameters.Empty, timeout.Token);
 
         Assert.Equal(BatchStatus.Completed, execution.Status);
         Assert.NotNull(execution.LastHeartbeatAt);
-        Assert.True((DateTimeOffset.UtcNow - execution.LastHeartbeatAt!.Value).Duration() < TimeSpan.FromMilliseconds(500));
     }
 
     [Fact]
