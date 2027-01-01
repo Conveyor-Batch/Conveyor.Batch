@@ -49,6 +49,16 @@ public class ConveyorBatchDbContext : DbContext
 
 Tables are prefixed `batch_`. Run `dotnet ef database update` (or `Database.MigrateAsync()`) after registering your provider to create the schema.
 
+## EfCoreJobLockProvider
+
+Stops two processes from launching the same job with the same parameters at once. It uses the `batch_job_locks` table in the same database:
+
+```csharp
+builder.Services.AddScoped<IJobLockProvider, EfCoreJobLockProvider>();
+```
+
+The lock is renewed while the job runs and released when it ends. If the process dies, it expires within five minutes.
+
 ## EfCoreItemReader\<TContext, TEntity, TKey\>
 
 An `IItemReader<TEntity>` that also implements `IItemStream`, reading rows from an EF Core query with restartable, keyset-based pagination.

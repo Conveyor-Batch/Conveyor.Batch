@@ -16,6 +16,12 @@ public class ConveyorBatchDbContext : DbContext
     {
     }
 
+    /// <summary>
+    /// Held around every use of this context by the types in this package. A <see cref="DbContext"/>
+    /// can't run two operations at once, and a job's steps, heartbeat, and lock renewal all share one.
+    /// </summary>
+    internal SemaphoreSlim Gate { get; } = new(1, 1);
+
     /// <summary>Gets the set of job instance records.</summary>
     public DbSet<JobInstanceEntity> JobInstances => Set<JobInstanceEntity>();
 
