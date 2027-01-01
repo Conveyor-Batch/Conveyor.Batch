@@ -134,7 +134,7 @@ public sealed class ConcurrentChunkOrientedEngine<TInput, TOutput>
     /// </exception>
     public async Task ExecuteAsync(StepExecutionContext context, CancellationToken cancellationToken)
     {
-        var stream = _reader as IItemStream;
+        var streams = new StepStreams(_reader, _writer);
         ExceptionDispatchInfo? firstFault = null;
 
         using var internalCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -160,8 +160,7 @@ public sealed class ConcurrentChunkOrientedEngine<TInput, TOutput>
 
         try
         {
-            if (stream is not null)
-                await stream.OpenAsync(context.StepExecution.ExecutionContext, cancellationToken).ConfigureAwait(false);
+            await streams.OpenAsync(context.StepExecution.ExecutionContext, cancellationToken).ConfigureAwait(false);
 
             var inputChannel = CreateChannel<TInput>(_inputChannelCapacity, singleWriter: true, singleReader: false);
             var outputChannel = CreateChannel<TOutput>(_outputChannelCapacity, singleWriter: false, singleReader: true);
@@ -199,8 +198,7 @@ public sealed class ConcurrentChunkOrientedEngine<TInput, TOutput>
             drainRegistration.Dispose();
             abortCts?.Dispose();
 
-            if (stream is not null)
-                await stream.CloseAsync(cancellationToken).ConfigureAwait(false);
+            await streams.CloseAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

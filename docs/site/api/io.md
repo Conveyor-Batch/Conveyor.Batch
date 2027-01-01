@@ -12,7 +12,7 @@ public sealed class FlatFileItemReader<T> : IItemReader<T>, IItemStream
     public FlatFileItemReader(string filePath, Func<string, T> lineMapper, bool skipHeader = true);
 }
 
-public sealed class FlatFileItemWriter<T> : IItemWriter<T>, IAsyncDisposable
+public sealed class FlatFileItemWriter<T> : IItemWriter<T>, IItemStream, IAsyncDisposable
 {
     public FlatFileItemWriter(string filePath, Func<T, string> lineFormatter, bool append = false);
 }
@@ -25,7 +25,7 @@ public sealed class FlatFileItemWriter<T> : IItemWriter<T>, IAsyncDisposable
 | | `skipHeader` | Skips the first line when `true` (default). |
 | `FlatFileItemWriter<T>` | `filePath` | Path to the file to write. |
 | | `lineFormatter` | Formats a `T` into a line of output. |
-| | `append` | Appends to an existing file instead of overwriting when `true`. Set it for jobs that can resume, or the earlier output is erased. |
+| | `append` | Appends to an existing file instead of overwriting when `true`. A resumed step continues its own output either way. |
 
 `FlatFileItemReader<T>` implements `IItemStream`, so it supports [restart checkpointing](/guide/restartability) out of the box.
 
@@ -39,7 +39,7 @@ public sealed class JsonItemReader<T> : IItemReader<T>
     public JsonItemReader(string filePath, JsonSerializerOptions? options = null);
 }
 
-public sealed class JsonItemWriter<T> : IItemWriter<T>, IAsyncDisposable
+public sealed class JsonItemWriter<T> : IItemWriter<T>, IItemStream, IAsyncDisposable
 {
     public JsonItemWriter(string filePath, JsonSerializerOptions? options = null);
 
@@ -47,7 +47,7 @@ public sealed class JsonItemWriter<T> : IItemWriter<T>, IAsyncDisposable
 }
 ```
 
-`JsonItemReader<T>` streams items with `JsonSerializer.DeserializeAsyncEnumerable` and does **not** implement `IItemStream` — it has no restart support. `JsonItemWriter<T>` writes a JSON array incrementally; call `CompleteAsync` (or dispose the writer) once writing is finished to close the array — omitting this leaves the output file with an unterminated JSON array. It always starts a new file, so a job that resumes erases the earlier output.
+`JsonItemReader<T>` streams items with `JsonSerializer.DeserializeAsyncEnumerable` and does **not** implement `IItemStream` — it has no restart support. `JsonItemWriter<T>` writes a JSON array incrementally; call `CompleteAsync` (or dispose the writer) once writing is finished to close the array — omitting this leaves the output file with an unterminated JSON array. Both file writers [continue their file when a job resumes](/guide/restartability#writing-to-files).
 
 ## XML
 

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using Conveyor.Batch.Core.Job;
 using Conveyor.Batch.CrashWorker;
 using Conveyor.Batch.IntegrationTests.Fixtures;
@@ -7,8 +8,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Conveyor.Batch.IntegrationTests.Crash;
 
 /// <summary>Kills a real batch process mid-job on a real database server, then relaunches it.</summary>
-public abstract class ProcessKillTests(ITestDatabaseFixture fixture, string provider)
+public abstract class ProcessKillTests(ITestDatabaseFixture fixture, string provider) : IDisposable
 {
+    private readonly string _outputDirectory = Directory.CreateTempSubdirectory("conveyor_batch_kill_").FullName;
+
+    public void Dispose() => Directory.Delete(_outputDirectory, recursive: true);
+
     private async Task<(int ExitCode, string Output)> RunWorkerAsync(CrashDatabase database, string? crashPoint = null)
     {
         var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
@@ -19,6 +24,7 @@ public abstract class ProcessKillTests(ITestDatabaseFixture fixture, string prov
         start.ArgumentList.Add(typeof(CrashTestJob).Assembly.Location);
         start.ArgumentList.Add(provider);
         start.ArgumentList.Add(database.ConnectionString);
+        start.ArgumentList.Add(_outputDirectory);
         if (crashPoint is not null)
             start.ArgumentList.Add(crashPoint);
 
@@ -61,6 +67,14 @@ public abstract class ProcessKillTests(ITestDatabaseFixture fixture, string prov
 
         Assert.True(relaunched.ExitCode == 0, relaunched.Output);
         Assert.Equal(expectedDuplicates, await database.AssertNothingLostAsync(crashPoint));
+        // Unlike a table, a file can be cut back to the checkpoint, so it never holds the chunk twice.
+        foreach (var (step, count) in CrashTestJob.ItemsPerStep)
+        {
+            var file = Path.Combine(_outputDirectory, step);
+            Assert.Equal(Enumerable.Range(1, count), (await File.ReadAllLinesAsync($"{file}.csv")).Select(int.Parse));
+            Assert.Equal(Enumerable.Range(1, count), JsonSerializer.Deserialize<int[]>(await File.ReadAllTextAsync($"{file}.json"))!);
+        }
+
         await using (var db = database.Open())
             Assert.Equal(0, await db.JobLocks.CountAsync());
     }

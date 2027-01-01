@@ -79,7 +79,10 @@ public sealed class XmlItemWriter<T> : IItemWriter<T>, IAsyncDisposable
                 root.Add(element);
             }
 
-            document.Save(_filePath);
+            // Replaced in one step: a crash while saving in place would destroy every item written so far.
+            var temporaryPath = _filePath + ".tmp";
+            document.Save(temporaryPath);
+            File.Move(temporaryPath, _filePath, overwrite: true);
         }
         finally
         {

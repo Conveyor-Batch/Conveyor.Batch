@@ -1,5 +1,6 @@
 using Conveyor.Batch.Abstractions;
 using Conveyor.Batch.Core.Job;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -11,9 +12,14 @@ namespace Conveyor.Batch.Hosting;
 /// </summary>
 public sealed class BatchJobHostedService : IHostedService
 {
-    private readonly IJobLauncher _jobLauncher;
-    private readonly IJob _job;
+    private readonly IServiceScopeFactory? _scopeFactory;
+    private readonly Type? _jobType;
+    private readonly IHostApplicationLifetime? _lifetime;
     private readonly ILogger<BatchJobHostedService>? _logger;
+
+    // Resolved from _scopeFactory when the host starts, unless given to the constructor.
+    private IJobLauncher _jobLauncher = null!;
+    private IJob _job = null!;
 
     private CancellationTokenSource? _cts;
     private Task? _jobTask;
@@ -27,6 +33,14 @@ public sealed class BatchJobHostedService : IHostedService
     /// Default: 30 seconds.
     /// </summary>
     public TimeSpan ShutdownTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Whether to stop the host when the job ends, and to set the process exit code to 1 unless the
+    /// job completed. Use it for a process that exists only to run this job, such as a container
+    /// started by a scheduler. Everything else in the host is stopped too. Requires registration
+    /// through <c>AddBatchJob</c>. Default: <see langword="false"/>.
+    /// </summary>
+    public bool StopHostWhenJobEnds { get; set; }
 
     /// <summary>
     /// Initialises a new instance of <see cref="BatchJobHostedService"/>.
@@ -47,6 +61,19 @@ public sealed class BatchJobHostedService : IHostedService
         _logger = logger;
     }
 
+    /// <summary>Runs <paramref name="jobType"/> in its own scope, since launchers and repositories are scoped.</summary>
+    internal BatchJobHostedService(
+        IServiceScopeFactory scopeFactory,
+        Type jobType,
+        IHostApplicationLifetime lifetime,
+        ILogger<BatchJobHostedService>? logger)
+    {
+        _scopeFactory = scopeFactory;
+        _jobType = jobType;
+        _lifetime = lifetime;
+        _logger = logger;
+    }
+
     /// <summary>
     /// Launches the job in the background. The returned <see cref="Task"/> completes once the
     /// job has been started (not necessarily finished).
@@ -54,11 +81,23 @@ public sealed class BatchJobHostedService : IHostedService
     /// <param name="cancellationToken">Token signalled when the host is aborting startup.</param>
     public Task StartAsync(CancellationToken cancellationToken)
     {
+        if (StopHostWhenJobEnds && _lifetime is null)
+            throw new InvalidOperationException($"{nameof(StopHostWhenJobEnds)} requires registering the job with AddBatchJob.");
+
+        // Here rather than in the background task, so a misconfigured job stops the host from starting.
+        AsyncServiceScope? scope = null;
+        if (_scopeFactory is not null)
+        {
+            scope = _scopeFactory.CreateAsyncScope();
+            _job = (IJob)scope.Value.ServiceProvider.GetRequiredService(_jobType!);
+            _jobLauncher = scope.Value.ServiceProvider.GetRequiredService<IJobLauncher>();
+        }
+
         _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         _logger?.LogInformation("Starting batch job '{JobName}'.", _job.Name);
 
-        _jobTask = RunJobAsync(_cts.Token);
+        _jobTask = RunJobAsync(scope, _cts.Token);
 
         return Task.CompletedTask;
     }
@@ -93,30 +132,60 @@ public sealed class BatchJobHostedService : IHostedService
             if (completed == _jobTask)
                 _logger?.LogInformation("Batch job '{JobName}' stopped gracefully.", _job.Name);
             else
+            {
+                SetFailedExitCode();
                 _logger?.LogWarning(
                     "Batch job '{JobName}' did not stop within the shutdown timeout of {ShutdownTimeout}.",
                     _job.Name, ShutdownTimeout);
+            }
 
             _cts?.Dispose();
         }
     }
 
-    private async Task RunJobAsync(CancellationToken cancellationToken)
+    private async Task RunJobAsync(AsyncServiceScope? scope, CancellationToken cancellationToken)
     {
         try
         {
-            await _jobLauncher.RunAsync(_job, JobParameters.Empty, cancellationToken)
+            var execution = await _jobLauncher.RunAsync(_job, JobParameters.Empty, cancellationToken)
                 .ConfigureAwait(false);
 
-            _logger?.LogInformation("Batch job '{JobName}' completed successfully.", _job.Name);
+            if (execution.Status == BatchStatus.Completed)
+            {
+                _logger?.LogInformation("Batch job '{JobName}' completed successfully.", _job.Name);
+                return;
+            }
+
+            SetFailedExitCode();
+            if (execution.Status == BatchStatus.Stopped)
+                _logger?.LogWarning("Batch job '{JobName}' was stopped before it finished.", _job.Name);
+            else
+                _logger?.LogError(execution.FailureException, "Batch job '{JobName}' ended with status {Status}.", _job.Name, execution.Status);
         }
         catch (OperationCanceledException)
         {
+            SetFailedExitCode();
             _logger?.LogWarning("Batch job '{JobName}' was cancelled.", _job.Name);
         }
         catch (Exception ex)
         {
+            SetFailedExitCode();
             _logger?.LogError(ex, "Batch job '{JobName}' failed with an unhandled exception.", _job.Name);
         }
+        finally
+        {
+            if (scope is not null)
+                await scope.Value.DisposeAsync().ConfigureAwait(false);
+
+            // Waits for startup to finish, because a fast job can end while the host is still starting.
+            if (StopHostWhenJobEnds)
+                _lifetime!.ApplicationStarted.Register(_lifetime.StopApplication);
+        }
+    }
+
+    private void SetFailedExitCode()
+    {
+        if (StopHostWhenJobEnds)
+            Environment.ExitCode = 1;
     }
 }

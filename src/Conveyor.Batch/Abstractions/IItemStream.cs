@@ -1,7 +1,7 @@
 namespace Conveyor.Batch.Abstractions;
 
 /// <summary>
-/// Optional, opt-in lifecycle contract for restart-aware item readers. A reader implements
+/// Optional, opt-in lifecycle contract for restart-aware item readers and writers. A reader implements
 /// this interface <i>alongside</i> <see cref="IItemReader{TInput}"/> (not instead of it) to
 /// participate in checkpointing: <see cref="OpenAsync"/> lets the reader seek to a
 /// previously-saved position before <see cref="IItemReader{TInput}.ReadAsync"/> is first
@@ -11,6 +11,12 @@ namespace Conveyor.Batch.Abstractions;
 /// simply not restartable — the engine skips the stream lifecycle for them and they behave
 /// exactly as before.
 /// </summary>
+/// <remarks>
+/// A writer implements this interface to continue its output where the last checkpoint left it. Its
+/// position is only saved and restored when the step's reader is restartable too; otherwise
+/// <see cref="OpenAsync"/> receives an empty context, because every item is about to be written again.
+/// A writer that wraps another one must forward these calls to it.
+/// </remarks>
 public interface IItemStream
 {
     /// <summary>

@@ -11,11 +11,13 @@ namespace Conveyor.Batch.Core.Writers;
 /// <remarks>
 /// Writers run sequentially, not in parallel, to avoid ordering issues and keep individual
 /// writers simple. If any writer throws, the remaining writers are skipped and the exception
-/// propagates to the caller.
+/// propagates to the caller. Writers that implement <see cref="IItemStream"/> take part in
+/// checkpoints as if they were used directly.
 /// </remarks>
-public sealed class CompositeItemWriter<T> : IItemWriter<T>
+public sealed class CompositeItemWriter<T> : IItemWriter<T>, IItemStream
 {
     private readonly IReadOnlyList<IItemWriter<T>> _writers;
+    private readonly IReadOnlyList<IItemStream> _streams;
 
     /// <summary>
     /// Initializes a new <see cref="CompositeItemWriter{T}"/> that writes to the given
@@ -31,6 +33,7 @@ public sealed class CompositeItemWriter<T> : IItemWriter<T>
             throw new ArgumentException("At least one writer must be provided.", nameof(writers));
 
         _writers = list;
+        _streams = list.OfType<IItemStream>().ToList();
     }
 
     /// <inheritdoc />
@@ -40,5 +43,26 @@ public sealed class CompositeItemWriter<T> : IItemWriter<T>
         {
             await writer.WriteAsync(items, context, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask OpenAsync(BatchExecutionContext context, CancellationToken cancellationToken)
+    {
+        foreach (var stream in _streams)
+            await stream.OpenAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask UpdateAsync(BatchExecutionContext context, CancellationToken cancellationToken)
+    {
+        foreach (var stream in _streams)
+            await stream.UpdateAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask CloseAsync(CancellationToken cancellationToken)
+    {
+        foreach (var stream in _streams)
+            await stream.CloseAsync(cancellationToken).ConfigureAwait(false);
     }
 }
