@@ -79,7 +79,7 @@ Comment with questions, concerns, or priorities.
 - [x] Bulk write optimization (SqlBulkCopy for SQL Server, COPY for PostgreSQL)
 - [x] Crash testing suite (every persistence point, plus real process kills on PostgreSQL + SQL Server)
 - [ ] Security hardening (parameter sanitization, log masking)
-- [ ] Full production deployment guide
+- [x] Full production deployment guide
 - [ ] CHANGELOG.md + automated GitHub Release notes on tag push
 - [ ] v1.0 NuGet stable release
 

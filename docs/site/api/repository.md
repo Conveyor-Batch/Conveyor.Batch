@@ -47,7 +47,15 @@ public class ConveyorBatchDbContext : DbContext
 }
 ```
 
-Tables are prefixed `batch_`. Run `dotnet ef database update` (or `Database.MigrateAsync()`) after registering your provider to create the schema.
+Tables are prefixed `batch_`. Create them with `Database.MigrateAsync()`. PostgreSQL and SQL Server need their migrations package, selected when you configure the provider:
+
+```csharp
+builder.Services.AddDbContext<ConveyorBatchDbContext>(options =>
+    options.UseNpgsql(connectionString, npgsql =>
+        npgsql.MigrationsAssembly("Conveyor.Batch.EntityFrameworkCore.Migrations.Npgsql")));
+```
+
+For SQL Server, use `Conveyor.Batch.EntityFrameworkCore.Migrations.SqlServer`. SQLite needs no extra package or setting. See [Production Deployment](/guide/deployment#create-the-tables).
 
 ## EfCoreJobLockProvider
 

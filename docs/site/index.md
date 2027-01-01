@@ -20,7 +20,7 @@ features:
   - title: Chunk-Oriented Processing
     details: Read → process → write in configurable commit intervals, with bounded memory usage regardless of input size.
   - title: Restartability
-    details: Jobs resume from the last committed checkpoint after a failure, with no duplicate processing.
+    details: Jobs resume from the last committed checkpoint after a failure, instead of starting over.
   - title: Partitioning
     details: Split large datasets and process partitions in parallel with RangePartitioner and LocalPartitionHandler.
   - title: Skip & Retry Policies
@@ -34,9 +34,10 @@ features:
 ## Install
 
 ```bash
-dotnet add package Conveyor.Batch
-dotnet add package Conveyor.Batch.Hosting   # optional: Worker Service integration
-dotnet add package Conveyor.Batch.IO        # optional: flat-file / JSON / XML IO
+dotnet add package Conveyor.Batch --prerelease
+dotnet add package Conveyor.Batch.Hosting --prerelease               # optional: dependency injection and hosted jobs
+dotnet add package Conveyor.Batch.EntityFrameworkCore --prerelease   # optional: job history and restart in your database
+dotnet add package Conveyor.Batch.IO --prerelease                    # optional: flat-file / JSON / XML IO
 ```
 
-Continue with the [Getting Started guide](/guide/getting-started) to build your first pipeline.
+Continue with the [Getting Started guide](/guide/getting-started) to build your first pipeline, or go to [Production Deployment](/guide/deployment) when you're ready to ship one.
