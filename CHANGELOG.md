@@ -14,13 +14,28 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   processes are killed on PostgreSQL and SQL Server, to check that relaunching loses nothing.
 - **`IJobRepository.GetStepExecutionToResumeAsync`** — finds the checkpoint a step resumes from. It has
   a default implementation; custom repositories should override it to survive several crashes in a row.
+- **`IItemStream` for writers** — a writer that implements it now takes part in checkpoints, like readers
+  do. Its position is only restored when the step's reader can resume too.
+- **`BatchJobHostedService.StopHostWhenJobEnds`** — stops the host when the job ends and sets the exit
+  code to 1 unless it completed, for processes started by a scheduler.
 
 ### Changed
 - **`EfCoreJobLockProvider`** — locks are renewed while a job runs and expire five minutes after its
   process dies. They used to last a fixed 30 minutes, which blocked relaunching after a crash and
   ended too early for longer jobs.
+- **`AddBatchJob`** — each job now runs in its own service scope, so a scoped repository resolved from
+  the host is a different instance from the one the job used.
+- **`JsonItemWriter`** — disposing a writer that was never used no longer replaces an existing file with
+  an empty array.
 
 ### Fixed
+- **File writers erased earlier output when a job resumed** — `JsonItemWriter`, and `FlatFileItemWriter`
+  unless `append` was set, started their file again. Both now continue from the last checkpoint, and fail
+  if the file is missing or too short. Runs that failed on an earlier version have no saved file position,
+  so their file still starts over: keep a copy before resuming them on this version.
+- **`XmlItemWriter`** — a crash while saving can no longer destroy the file.
+- **`AddBatchJob`** — no longer stops the host from starting in the `Development` environment, runs every
+  registered job instead of only the last, and no longer logs failed jobs as completed.
 - **Graceful shutdown could lose items** — when a stop signal ended a job's last step early, the job was
   recorded as `Completed`, so the next launch didn't resume and the remaining items could be missed.
   The job is now recorded as `Stopped`.

@@ -116,7 +116,7 @@ public interface IItemWriter<in TOutput>
 
 ## IItemStream
 
-Optional restart/checkpoint contract, implemented alongside `IItemReader<T>` by readers that support resuming from a saved position. See [Restartability](/guide/restartability).
+Optional restart/checkpoint contract, implemented alongside `IItemReader<T>` or `IItemWriter<T>` by readers and writers that support resuming from a saved position. A writer's position is only restored if the step's reader also implements it; otherwise `OpenAsync` receives an empty context. See [Restartability](/guide/restartability).
 
 ```csharp
 public interface IItemStream

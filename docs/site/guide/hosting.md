@@ -35,16 +35,20 @@ sealed class OrderImportJob(IJobRepository repository, AppDbContext db) : IJob
 ```
 
 - `AddConveyorBatch()` registers `InMemoryJobRepository` as `IJobRepository` and the built-in `IJobLauncher` — use the `AddConveyorBatch<TRepository>()` overload to register a custom repository (for example `EfCoreJobRepository`) instead.
-- `AddBatchJob<TJob>()` registers `TJob` as `IJob` and adds `BatchJobHostedService`, which runs the job when the host starts and cancels/drains it when the host stops.
+- `AddBatchJob<TJob>()` registers `TJob` as `IJob` and adds `BatchJobHostedService`, which runs the job when the host starts and cancels/drains it when the host stops. Each job gets its own service scope. Call it once per job to run several side by side.
 - `BatchJobHostedService.ShutdownTimeout` (default 30 seconds) bounds how long the hosted service waits for the job to drain on shutdown — configure it with the `AddBatchJob<TJob>(Action<BatchJobHostedService> configure)` overload.
 
-::: warning Current limits of AddBatchJob
-- The host keeps running after the job ends, and a failed job doesn't change the exit code. Read the outcome from the job repository or the metrics, not from the "completed successfully" log line, which is also written for failed jobs.
-- Only one job runs per host. If you register several, only the last one runs.
-- In the `Development` environment the host refuses to start with a "Cannot consume scoped service" error, because it checks service lifetimes there.
+## Running a job and exiting
 
-For scheduled jobs, such as a Kubernetes CronJob, launch the job yourself as shown in [Production Deployment](/guide/deployment).
-:::
+By default the host keeps running after the job ends, which suits an application that also does other work. For a process that exists only to run one job, stop the host with it:
+
+```csharp
+builder.Services.AddBatchJob<OrderImportJob>(service => service.StopHostWhenJobEnds = true);
+```
+
+The exit code is then 0 if the job completed and 1 otherwise, so a scheduler can see the failure. Everything else in the host stops too, including other jobs.
+
+`AddBatchJob` always launches with empty parameters. If your job needs parameters, launch it yourself as shown in [Production Deployment](/guide/deployment).
 
 ::: tip When to use
 Use for Worker Service deployments where the batch job should run as part of the app's hosted lifecycle rather than being launched imperatively — the host handles startup and graceful shutdown for you (see also [Graceful Shutdown](/guide/graceful-shutdown)).

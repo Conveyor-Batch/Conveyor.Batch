@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\src\Conveyor.Batch\Conveyor.Batch.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.EntityFrameworkCore\Conveyor.Batch.EntityFrameworkCore.csproj" />
     <ProjectReference Include="..\..\src\Conveyor.Batch.Hosting\Conveyor.Batch.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\Conveyor.Batch.IO\Conveyor.Batch.IO.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -4,12 +4,14 @@ using Conveyor.Batch.Core.Job;
 using Conveyor.Batch.Core.Step;
 using Conveyor.Batch.EntityFrameworkCore;
 using Conveyor.Batch.Hosting;
+using Conveyor.Batch.IO.FlatFile;
+using Conveyor.Batch.IO.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Conveyor.Batch.CrashWorker;
 
-/// <summary>A two-step job that copies numbers into a table and can crash at any <see cref="CrashPlan"/> point.</summary>
+/// <summary>A two-step job that copies numbers into a table, and optionally files, and can crash at any <see cref="CrashPlan"/> point.</summary>
 public static class CrashTestJob
 {
     public const int ChunkSize = 2;
@@ -18,7 +20,7 @@ public static class CrashTestJob
     public static readonly IReadOnlyDictionary<string, int> ItemsPerStep =
         new Dictionary<string, int> { ["first"] = 4, ["second"] = 6 };
 
-    public static async Task<JobExecution> LaunchAsync(Action<DbContextOptionsBuilder> configureDb, CrashPlan plan, bool withLock)
+    public static async Task<JobExecution> LaunchAsync(Action<DbContextOptionsBuilder> configureDb, CrashPlan plan, bool withLock, string? outputDirectory = null)
     {
         var services = new ServiceCollection();
         services.AddConveyorBatch(o => o.HeartbeatStaleAfter = TimeSpan.FromMinutes(5));
@@ -36,15 +38,38 @@ public static class CrashTestJob
         configureDb(outputOptions);
 
         var job = new JobBuilder("crash-job", repository);
+        var fileWriters = new List<IAsyncDisposable>();
         foreach (var (name, count) in ItemsPerStep)
+        {
+            var writers = new List<IItemWriter<int>>();
+            if (outputDirectory is not null)
+            {
+                var csv = new FlatFileItemWriter<int>(Path.Combine(outputDirectory, $"{name}.csv"), i => $"{i}");
+                var json = new JsonItemWriter<int>(Path.Combine(outputDirectory, $"{name}.json"));
+                writers.AddRange([csv, json]);
+                fileWriters.AddRange([csv, json]);
+            }
+
+            // Last, so the files are already ahead of the checkpoint at the crash points around it.
+            writers.Add(new TableWriter(name, outputOptions.Options, plan));
+
             job.AddStep(new StepBuilder<int, int>(repository)
                 .Reader(new NumberReader(count))
                 .Processor(new PassThrough())
-                .Writer(new TableWriter(name, outputOptions.Options, plan))
+                .Writers([.. writers])
                 .ChunkSize(ChunkSize)
                 .Build(name));
+        }
 
-        return await scope.ServiceProvider.GetRequiredService<IJobLauncher>().RunAsync(job.Build(), JobParameters.Empty);
+        try
+        {
+            return await scope.ServiceProvider.GetRequiredService<IJobLauncher>().RunAsync(job.Build(), JobParameters.Empty);
+        }
+        finally
+        {
+            foreach (var writer in fileWriters)
+                await writer.DisposeAsync();
+        }
     }
 
     private sealed class NumberReader(int count) : IItemReader<int>, IItemStream

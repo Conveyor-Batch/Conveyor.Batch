@@ -94,7 +94,7 @@ public sealed class ChunkOrientedEngine<TInput, TOutput>
     /// </param>
     public async Task ExecuteAsync(StepExecutionContext context, CancellationToken cancellationToken)
     {
-        var stream = _reader as IItemStream;
+        var streams = new StepStreams(_reader, _writer);
         var stoppingToken = cancellationToken;
         var abortToken = cancellationToken;
 
@@ -110,8 +110,7 @@ public sealed class ChunkOrientedEngine<TInput, TOutput>
 
         try
         {
-            if (stream is not null)
-                await stream.OpenAsync(context.StepExecution.ExecutionContext, cancellationToken).ConfigureAwait(false);
+            await streams.OpenAsync(context.StepExecution.ExecutionContext, cancellationToken).ConfigureAwait(false);
 
             var chunk = new List<TOutput>(_chunkSize);
             var stopped = false;
@@ -146,7 +145,7 @@ public sealed class ChunkOrientedEngine<TInput, TOutput>
 
                     if (chunk.Count >= _chunkSize)
                     {
-                        await CommitCheckpointAndNotifyAsync(chunk, stream, context, abortToken).ConfigureAwait(false);
+                        await CommitCheckpointAndNotifyAsync(chunk, streams, context, abortToken).ConfigureAwait(false);
 
                         if (_listener is not null)
                             await _listener.BeforeChunkAsync(context, abortToken).ConfigureAwait(false);
@@ -159,7 +158,7 @@ public sealed class ChunkOrientedEngine<TInput, TOutput>
             }
 
             if (chunk.Count > 0)
-                await CommitCheckpointAndNotifyAsync(chunk, stream, context, abortToken).ConfigureAwait(false);
+                await CommitCheckpointAndNotifyAsync(chunk, streams, context, abortToken).ConfigureAwait(false);
 
             if (stopped)
                 context.StepExecution.Status = BatchStatus.Stopped;
@@ -169,12 +168,11 @@ public sealed class ChunkOrientedEngine<TInput, TOutput>
             drainRegistration.Dispose();
             abortCts?.Dispose();
 
-            if (stream is not null)
-                await stream.CloseAsync(cancellationToken).ConfigureAwait(false);
+            await streams.CloseAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private async ValueTask CommitCheckpointAndNotifyAsync(List<TOutput> chunk, IItemStream? stream, StepExecutionContext context, CancellationToken cancellationToken)
+    private async ValueTask CommitCheckpointAndNotifyAsync(List<TOutput> chunk, StepStreams streams, StepExecutionContext context, CancellationToken cancellationToken)
     {
         try
         {
@@ -186,18 +184,18 @@ public sealed class ChunkOrientedEngine<TInput, TOutput>
             throw;
         }
 
-        await CheckpointAsync(stream, context, cancellationToken).ConfigureAwait(false);
+        await CheckpointAsync(streams, context, cancellationToken).ConfigureAwait(false);
 
         if (_listener is not null)
             await _listener.AfterChunkAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
-    private async ValueTask CheckpointAsync(IItemStream? stream, StepExecutionContext context, CancellationToken cancellationToken)
+    private async ValueTask CheckpointAsync(StepStreams streams, StepExecutionContext context, CancellationToken cancellationToken)
     {
-        if (stream is null)
+        if (!streams.CanCheckpoint)
             return;
 
-        await stream.UpdateAsync(context.StepExecution.ExecutionContext, cancellationToken).ConfigureAwait(false);
+        await streams.UpdateAsync(context.StepExecution.ExecutionContext, cancellationToken).ConfigureAwait(false);
 
         if (_jobRepository is not null)
             await _jobRepository.UpdateStepExecutionAsync(context.StepExecution, cancellationToken).ConfigureAwait(false);

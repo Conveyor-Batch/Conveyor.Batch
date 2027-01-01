@@ -61,17 +61,21 @@ When the job is re-launched with the same `JobParameters`, Conveyor.Batch detect
 
 This works the same way for jobs started through `IJobLauncher` or `AddBatchJob`. If the process was killed rather than the job failing, the old execution is still marked as running; see [Recovering from a crashed process](/guide/heartbeat#recovering-from-a-crashed-process).
 
+## Writing to files
+
+`FlatFileItemWriter` and `JsonItemWriter` save their position with each checkpoint. A resumed step continues the file from there and drops anything written after it, so the file has no missing or repeated items. If the file is missing or shorter than the checkpoint, the step fails instead of leaving you with partial output. Keep the output on storage that survives a restart, not on a container's own disk.
+
+If the reader doesn't save checkpoints, the step reads everything again and the file starts over.
+
+Your own writer can do the same by implementing `IItemStream`. If you wrap one of these writers in your own, forward the `IItemStream` calls to it, or the file starts over on resume.
+
 ## What can run twice
 
 No item is skipped after a failure or crash, but some work can be repeated:
 
-- **One chunk, if the process dies at the wrong moment.** A chunk is written first and its checkpoint is saved right after. If the process is killed between the two, that chunk is written again on resume. If that matters, make the writer safe to repeat, for example with a unique key or an upsert.
+- **One chunk, if the process dies at the wrong moment.** A chunk is written first and its checkpoint is saved right after. If the process is killed between the two, that chunk is written again on resume. Flat and JSON files are cut back first, so this affects databases, XML files and other outputs. If that matters, make the writer safe to repeat, for example with a unique key or an upsert.
 - **Steps that already completed.** Every step runs again when a job resumes. A step whose reader checkpoints finds nothing left to read; a tasklet, or a step with any other reader, repeats its work.
 - **Steps that don't save checkpoints.** Steps that process items in parallel and partitioned steps start from the beginning.
-
-::: warning File writers
-`JsonItemWriter`, and `FlatFileItemWriter` with its default settings, start their file again when a job resumes, which erases what the earlier run wrote. Use `append: true` with `FlatFileItemWriter`, and avoid `JsonItemWriter` in jobs that resume.
-:::
 
 Jobs built with `FluentJobBuilder` don't resume; they always run from their first step.
 
