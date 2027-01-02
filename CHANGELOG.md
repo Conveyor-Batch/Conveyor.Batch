@@ -9,6 +9,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.1.0-beta.8] — 2027-01-02
+
 ### Added
 - **`EfCoreJobRepositoryOptions.FormatFailureMessage`** — chooses the error text saved for failed jobs
   and steps, so sensitive details can be left out. Without it, the exception's message is saved as before.
@@ -239,7 +243,8 @@ Initial pre-release. Establishes the full public API surface and package structu
 - **`GettingStarted` sample** — verified on CI.
 - OSS hygiene: MIT license, CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md.
 
-[Unreleased]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.7...HEAD
+[Unreleased]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.8...HEAD
+[0.1.0-beta.8]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.7...v0.1.0-beta.8
 [0.1.0-beta.7]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.6...v0.1.0-beta.7
 [0.1.0-beta.6]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.5...v0.1.0-beta.6
 [0.1.0-beta.5]: https://github.com/Conveyor-Batch/Conveyor.Batch/compare/v0.1.0-beta.4...v0.1.0-beta.5

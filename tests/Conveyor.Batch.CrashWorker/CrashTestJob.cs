@@ -23,7 +23,12 @@ public static class CrashTestJob
     public static async Task<JobExecution> LaunchAsync(Action<DbContextOptionsBuilder> configureDb, CrashPlan plan, bool withLock, string? outputDirectory = null)
     {
         var services = new ServiceCollection();
-        services.AddConveyorBatch(o => o.HeartbeatStaleAfter = TimeSpan.FromMinutes(5));
+        services.AddConveyorBatch(o =>
+        {
+            // Long enough never to fire in a test: a simulated crash leaves its heartbeat loop running.
+            o.HeartbeatInterval = TimeSpan.FromMinutes(4);
+            o.HeartbeatStaleAfter = TimeSpan.FromMinutes(5);
+        });
         services.AddConveyorBatchEntityFrameworkCore<object>(configureDb);
         services.AddScoped<IJobRepository>(sp => new CrashingRepository(
             new EfCoreJobRepository(sp.GetRequiredService<ConveyorBatchDbContext>()), plan));
