@@ -46,7 +46,8 @@ public interface IJobRepository
 
     /// <summary>
     /// Returns the step execution whose checkpoint <paramref name="jobExecution"/> should resume from,
-    /// or <see langword="null"/> if the step should start from the beginning.
+    /// or <see langword="null"/> if the step should start from the beginning. If its status is
+    /// <see cref="BatchStatus.Completed"/>, the job skips the step.
     /// </summary>
     /// <remarks>
     /// The run being restarted may itself have died before reaching this step, so implementations

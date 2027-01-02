@@ -77,4 +77,7 @@ public sealed class BatchExecutionContext
         ArgumentNullException.ThrowIfNull(dict);
         return new BatchExecutionContext(new Dictionary<string, string>(dict));
     }
+
+    /// <summary>Returns an independent copy, so changing one does not affect the other.</summary>
+    internal BatchExecutionContext Copy() => new(new Dictionary<string, string>(_values));
 }

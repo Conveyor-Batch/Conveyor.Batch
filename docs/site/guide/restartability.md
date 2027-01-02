@@ -61,6 +61,29 @@ When the job is re-launched with the same `JobParameters`, Conveyor.Batch detect
 
 This works the same way for jobs started through `IJobLauncher` or `AddBatchJob`. If the process was killed rather than the job failing, the old execution is still marked as running; see [Recovering from a crashed process](/guide/heartbeat#recovering-from-a-crashed-process).
 
+## Completed steps are skipped
+
+A resumed job goes straight to the first step that didn't complete. Steps that already completed are skipped, and each gets a `Completed` record with zero counts in the new run.
+
+Skipping a step also skips anything it leaves in memory or on a temporary disk. If a later step needs that, make the earlier one run again:
+
+```csharp
+var job = new JobBuilder("import", jobRepository)
+    .AddStep(loadRatesIntoMemory, rerunOnResume: true)
+    .AddStep(importOrders) // uses the rates
+    .Build();
+```
+
+These steps run again even if they completed, because skipping them could lose data:
+
+- **Your own `IStep` classes.** Conveyor.Batch can't tell whether their saved status covers all of their work. Steps made with the builders are skipped.
+- **Steps that share a name.** Give every step in a job its own name, different from the names of partitions and their worker steps.
+- **Steps that write a file without checkpoints:** the reader doesn't save its position, or the step processes items in parallel. Partitioned steps whose workers write files also run again.
+
+With `rerunOnResume`, a step whose reader saves checkpoints continues from its last one, so it usually has nothing left to read.
+
+If your own writer finishes its output only when it's disposed, finish it in `IItemStream.CloseAsync` instead. Otherwise a crash later in the job can leave it unfinished, and the step that wrote it won't run again.
+
 ## Writing to files
 
 `FlatFileItemWriter` and `JsonItemWriter` save their position with each checkpoint. A resumed step continues the file from there and drops anything written after it, so the file has no missing or repeated items. If the file is missing or shorter than the checkpoint, the step fails instead of leaving you with partial output. Keep the output on storage that survives a restart, not on a container's own disk.
@@ -74,8 +97,8 @@ Your own writer can do the same by implementing `IItemStream`. If you wrap one o
 No item is skipped after a failure or crash, but some work can be repeated:
 
 - **One chunk, if the process dies at the wrong moment.** A chunk is written first and its checkpoint is saved right after. If the process is killed between the two, that chunk is written again on resume. Flat and JSON files are cut back first, so this affects databases, XML files and other outputs. If that matters, make the writer safe to repeat, for example with a unique key or an upsert.
-- **Steps that already completed.** Every step runs again when a job resumes. A step whose reader checkpoints finds nothing left to read; a tasklet, or a step with any other reader, repeats its work.
-- **Steps that don't save checkpoints.** Steps that process items in parallel and partitioned steps start from the beginning.
+- **An interrupted step that doesn't save checkpoints.** A tasklet, a partitioned step, a step that processes items in parallel, or a step whose reader doesn't save its position starts from the beginning.
+- **The few completed steps that [can't be skipped](#completed-steps-are-skipped).** They repeat their work unless their reader saves checkpoints.
 
 Jobs built with `FluentJobBuilder` don't resume; they always run from their first step.
 

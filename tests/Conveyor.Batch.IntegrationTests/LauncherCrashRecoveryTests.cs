@@ -64,6 +64,15 @@ public sealed class LauncherCrashRecoveryTests : IDisposable
         }
     }
 
+    private sealed class ActionTasklet(Action action) : ITasklet
+    {
+        public ValueTask<RepeatStatus> ExecuteAsync(StepExecutionContext context, CancellationToken cancellationToken)
+        {
+            action();
+            return ValueTask.FromResult(RepeatStatus.Finished);
+        }
+    }
+
     private ServiceProvider NewProcess(TimeSpan? staleAfter = null)
     {
         var services = new ServiceCollection();
@@ -139,6 +148,36 @@ public sealed class LauncherCrashRecoveryTests : IDisposable
         var statuses = await scope.ServiceProvider.GetRequiredService<ConveyorBatchDbContext>()
             .JobExecutions.AsNoTracking().OrderBy(e => e.Id).Select(e => e.Status).ToListAsync();
         Assert.Equal(["Failed", "Completed"], statuses);
+    }
+
+    [Fact]
+    public async Task CompletedStep_IsNotRepeated_HoweverManyProcessesItTakesToFinish()
+    {
+        var firstRuns = 0;
+        var secondRuns = 0;
+        await using (var process = NewProcess())
+        await using (var scope = process.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<ConveyorBatchDbContext>().Database.MigrateAsync();
+
+        BatchStatus last = default;
+        for (var launch = 0; launch < 3; launch++)
+        {
+            await using var process = NewProcess();
+            await using var scope = process.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IJobRepository>();
+            var job = new JobBuilder(JobName, repository)
+                .AddStep(new TaskletStepBuilder(repository).Tasklet(new ActionTasklet(() => firstRuns++)).Build("first"))
+                .AddStep(new TaskletStepBuilder(repository).Tasklet(new ActionTasklet(() =>
+                {
+                    if (++secondRuns < 3)
+                        throw new InvalidOperationException("boom");
+                })).Build("second"))
+                .Build();
+            last = (await scope.ServiceProvider.GetRequiredService<IJobLauncher>().RunAsync(job, JobParameters.Empty)).Status;
+        }
+
+        Assert.Equal(BatchStatus.Completed, last);
+        Assert.Equal((1, 3), (firstRuns, secondRuns));
     }
 
     [Fact]

@@ -12,8 +12,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 - **`EfCoreJobRepositoryOptions.FormatFailureMessage`** — chooses the error text saved for failed jobs
   and steps, so sensitive details can be left out. Without it, the exception's message is saved as before.
+- **`JobBuilder.AddStep(step, rerunOnResume: true)`** — makes a resumed job run a step again even if it
+  already completed.
 
 ### Changed
+- **Resumed jobs skip the steps they already completed** — they used to run every step again, which
+  repeated the work of tasklets and of steps whose reader has no checkpoints. If a step prepares something
+  in memory or on a temporary disk for a later step, add it with `rerunOnResume: true`. Your own `IStep`
+  classes, steps that share a name, and steps that write a file without checkpoints still run again.
 - **`dotnet batch jobs`** — parameter values are now hidden. Add `--show-values` to print them.
 
 ### Fixed

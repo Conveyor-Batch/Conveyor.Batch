@@ -80,6 +80,7 @@ Comment with questions, concerns, or priorities.
 - [x] Crash testing suite (every persistence point, plus real process kills on PostgreSQL + SQL Server)
 - [x] Security hardening (parameter values hidden in the CLI, configurable saved error messages, private vulnerability reporting)
 - [x] Full production deployment guide
+- [x] Resumed jobs skip completed steps
 - [ ] CHANGELOG.md + automated GitHub Release notes on tag push
 - [ ] v1.0 NuGet stable release
 
